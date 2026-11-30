@@ -101,6 +101,7 @@ import { stopShareScreen } from '../../consumers/stopShareScreen';
 import { checkScreenShare } from '../../consumers/checkScreenShare';
 import { startShareScreen } from '../../consumers/startShareScreen';
 import { ScreenAudioPromptHost } from '../../components/miscComponents/ScreenAudioPrompt';
+import NativeScreenCaptureHost from '../../components/miscComponents/NativeScreenCaptureHost';
 import type { ScreenAudioMode } from '../../consumers/screenAudio';
 import { requestScreenShare } from '../../consumers/requestScreenShare';
 import { reorderStreams } from '../../consumers/reorderStreams';
@@ -187,6 +188,9 @@ import { hostRequestResponse } from '../../producers/socketReceiveMethods/hostRe
 import { allMembers } from '../../producers/socketReceiveMethods/allMembers';
 import { allMembersRest } from '../../producers/socketReceiveMethods/allMembersRest';
 import { disconnect } from '../../producers/socketReceiveMethods/disconnect';
+import { sessionReplaced } from '../../producers/socketReceiveMethods/sessionReplaced';
+import type { SessionReplacedData } from 'mediasfu-shared';
+import { checkLimitsAndMakeRequest as rejoinWithCredentials } from '../../methods/utils/checkLimitsAndMakeRequest';
 
 import { captureCanvasStream } from '../../methods/whiteboardMethods/captureCanvasStream';
 import { resumePauseAudioStreams } from '../../consumers/resumePauseAudioStreams';
@@ -4399,6 +4403,42 @@ const MediasfuWebinar: React.FC<MediasfuWebinarOptions> = ({
 
     if (socketDefault.id) {
       if (!skipSockets) {
+        // participant-rejoin-v1: another device of this participant (or this app opened again) took over. Say so and
+        // never rejoin on our own; "Use this one" reconnects with the credentials this connection used.
+        socketDefault.on('session-replaced', async (data: SessionReplacedData) => {
+          const rejoinRoom = apiUserName;
+          const rejoinToken = token;
+          const rejoinLink = link.current;
+          const rejoinMember = member.current;
+          await sessionReplaced({
+            data,
+            showAlert,
+            useThisOne: () => {
+              rejoinWithCredentials({
+                apiUserName: rejoinRoom,
+                apiToken: rejoinToken,
+                link: rejoinLink,
+                userName: rejoinMember,
+                parameters: {
+                  imgSrc,
+                  showAlert,
+                  updateIsLoadingModalVisible,
+                  connectSocket,
+                  connectLocalSocket,
+                  updateSocket,
+                  updateLocalSocket,
+                  updateValidated,
+                  updateApiUserName,
+                  updateApiToken,
+                  updateLink,
+                  updateRoomName,
+                  updateMember,
+                },
+              }).catch((): void => undefined);
+            },
+          });
+        });
+
         socketDefault.on('disconnect', async () => {
           await disconnect({
             showAlert,
@@ -5422,6 +5462,7 @@ const MediasfuWebinar: React.FC<MediasfuWebinarOptions> = ({
       /> */}
 
           <ScreenAudioPromptHost />
+          <NativeScreenCaptureHost />
 
           <AlertComponentOverride
             visible={alertVisible}

@@ -1,0 +1,2 @@
+-keep class com.mediasfu.reactnative.** { *; }
+-keep class com.google.mlkit.vision.segmentation.** { *; }

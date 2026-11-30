@@ -123,6 +123,7 @@ import { stopShareScreen } from '../../consumers/stopShareScreen';
 import { checkScreenShare } from '../../consumers/checkScreenShare';
 import { startShareScreen } from '../../consumers/startShareScreen';
 import { ScreenAudioPromptHost } from '../../components/miscComponents/ScreenAudioPrompt';
+import NativeScreenCaptureHost from '../../components/miscComponents/NativeScreenCaptureHost';
 import type { ScreenAudioMode } from '../../consumers/screenAudio';
 import { requestScreenShare } from '../../consumers/requestScreenShare';
 import { reorderStreams } from '../../consumers/reorderStreams';
@@ -208,6 +209,9 @@ import { hostRequestResponse } from '../../producers/socketReceiveMethods/hostRe
 import { allMembers } from '../../producers/socketReceiveMethods/allMembers';
 import { allMembersRest } from '../../producers/socketReceiveMethods/allMembersRest';
 import { disconnect } from '../../producers/socketReceiveMethods/disconnect';
+import { sessionReplaced } from '../../producers/socketReceiveMethods/sessionReplaced';
+import type { SessionReplacedData } from 'mediasfu-shared';
+import { checkLimitsAndMakeRequest as rejoinWithCredentials } from '../../methods/utils/checkLimitsAndMakeRequest';
 import {
   panelistsUpdated,
   panelistFocusChanged,
@@ -6033,6 +6037,15 @@ const MediasfuGeneric: React.FC<MediasfuGenericOptions> = ({
             parameters={{
               ...getAllParams(),
               ...mediaSFUFunctions(),
+              // In the sidebar the background picker is its own surface, not a modal: open it there,
+              // with Media Settings kept on the back stack.
+              updateIsBackgroundModalVisible: (value: boolean) => {
+                if (value) {
+                  void openSidebarContent('background', true);
+                } else {
+                  updateIsBackgroundModalVisible(false);
+                }
+              },
             }}
           />
         );
@@ -6913,6 +6926,42 @@ const MediasfuGeneric: React.FC<MediasfuGenericOptions> = ({
 
     if (socketDefault.id) {
       if (!skipSockets) {
+        // participant-rejoin-v1: another device of this participant (or this app opened again) took over. Say so and
+        // never rejoin on our own; "Use this one" reconnects with the credentials this connection used.
+        socketDefault.on('session-replaced', async (data: SessionReplacedData) => {
+          const rejoinRoom = apiUserName;
+          const rejoinToken = token;
+          const rejoinLink = link.current;
+          const rejoinMember = member.current;
+          await sessionReplaced({
+            data,
+            showAlert,
+            useThisOne: () => {
+              rejoinWithCredentials({
+                apiUserName: rejoinRoom,
+                apiToken: rejoinToken,
+                link: rejoinLink,
+                userName: rejoinMember,
+                parameters: {
+                  imgSrc,
+                  showAlert,
+                  updateIsLoadingModalVisible,
+                  connectSocket,
+                  connectLocalSocket,
+                  updateSocket,
+                  updateLocalSocket,
+                  updateValidated,
+                  updateApiUserName,
+                  updateApiToken,
+                  updateLink,
+                  updateRoomName,
+                  updateMember,
+                },
+              }).catch((): void => undefined);
+            },
+          });
+        });
+
         socketDefault.on('disconnect', async () => {
           await disconnect({
             showAlert,
@@ -7948,7 +7997,8 @@ const MediasfuGeneric: React.FC<MediasfuGenericOptions> = ({
                   }
                   showAspect={
                     mainGridStream.current.length > 0 &&
-                    !screenFlowActive
+                    // Hidden only while the whiteboard covers the stage. A screen share (local or remote) is shown here.
+                    !(whiteboardStarted.current && !whiteboardEnded.current)
                   }
                 />
 
@@ -8467,6 +8517,7 @@ const MediasfuGeneric: React.FC<MediasfuGenericOptions> = ({
           />
 
           <ScreenAudioPromptHost />
+          <NativeScreenCaptureHost />
 
           <AlertComponentOverride
             visible={alertVisible}

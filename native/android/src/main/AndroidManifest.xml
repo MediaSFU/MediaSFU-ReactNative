@@ -1,0 +1,10 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <!--
+      Screen sharing: react-native-webrtc declares its MediaProjectionService (foregroundServiceType="mediaProjection").
+      Android 14+ also requires these permissions before that service may start. They merge into the app's manifest.
+      An app that never shares its screen can drop them with tools:node="remove" (see
+      docs/SCREEN_SHARE_AND_BACKGROUNDS.md); the SDK then reports screen sharing as unavailable instead of crashing.
+    -->
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PROJECTION" />
+</manifest>

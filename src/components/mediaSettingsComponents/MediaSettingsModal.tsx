@@ -17,6 +17,7 @@ import { switchAudio, SwitchAudioOptions, SwitchAudioParameters } from '../../me
 import { switchVideo, SwitchVideoOptions, SwitchVideoParameters } from '../../methods/streamMethods/switchVideo';
 import { switchVideoAlt, SwitchVideoAltOptions, SwitchVideoAltParameters } from '../../methods/streamMethods/switchVideoAlt';
 import { getModalPosition } from '../../methods/utils/getModalPosition';
+import { isNativeVirtualBackgroundSupported } from '../../methods/utils/nativeVirtualBackground';
 import { createThemedPickerSelectStyles, getModalBodyTheme } from '../../components_modern/core/modalBodyTheme';
 
 /**
@@ -237,9 +238,20 @@ const MediaSettingsModal: React.FC<MediaSettingsModalOptions> = ({
     videoInputs,
     audioInputs,
     userDefaultAudioInputDevice,
-    // isBackgroundModalVisible,
-    // updateIsBackgroundModalVisible,
+    isBackgroundModalVisible,
+    updateIsBackgroundModalVisible,
+    updateIsMediaSettingsModalVisible,
   } = parameters;
+
+  // Android/iOS builds with the SDK's native module can run blur and image backgrounds.
+  const [backgroundsSupported, setBackgroundsSupported] = useState<boolean>(false);
+  useEffect(() => {
+    let active = true;
+    isNativeVirtualBackgroundSupported()
+      .then((supported) => { if (active) {setBackgroundsSupported(supported);} })
+      .catch((): void => undefined);
+    return () => { active = false; };
+  }, []);
 
 
   const [selectedVideoInput, setSelectedVideoInput] = useState<string>(userDefaultVideoInputDevice);
@@ -312,9 +324,17 @@ const MediaSettingsModal: React.FC<MediaSettingsModalOptions> = ({
   /**
    * Toggles the virtual background modal visibility.
    */
-  // const toggleVirtualBackground = () => {
-  //   updateIsBackgroundModalVisible(!isBackgroundModalVisible);
-  // };
+  const toggleVirtualBackground = () => {
+    if (typeof updateIsBackgroundModalVisible !== 'function') {return;}
+    // iOS shows one Modal at a time: close this one first when it is a modal.
+    if (renderMode === 'modal' && typeof updateIsMediaSettingsModalVisible === 'function') {
+      updateIsMediaSettingsModalVisible(false);
+      // Let this modal finish closing before the next one presents.
+      setTimeout(() => updateIsBackgroundModalVisible(true), 350);
+      return;
+    }
+    updateIsBackgroundModalVisible(!isBackgroundModalVisible);
+  };
 
   const dimensions = { width: modalWidth, height: 0 };
   const theme = getModalBodyTheme(isDarkMode);
@@ -407,24 +427,19 @@ const MediaSettingsModal: React.FC<MediaSettingsModalOptions> = ({
           </Pressable>
         </View>
 
-        {/* Separator */}
-        {/* <View style={styles.sep} /> */}
-
-        {/* Virtual Background Button  - Not implemented */}
-        {/* <View style={styles.formGroup}>
-          <Pressable
-            onPress={toggleVirtualBackground}
-            style={styles.virtualBackgroundButton}
-            accessibilityRole="button"
-            accessibilityLabel="Toggle Virtual Background"
-          >
-            <Text style={styles.virtualBackgroundButtonText}>
-              <FontAwesome5 name="photo-video" size={16} color="black" />
-              {' '}
-              Virtual Background
-            </Text>
-          </Pressable>
-        </View> */}
+        {backgroundsSupported && typeof updateIsBackgroundModalVisible === 'function' && (
+          <View style={styles.formGroup}>
+            <Pressable
+              onPress={toggleVirtualBackground}
+              style={[styles.switchCameraButton, { backgroundColor: theme.buttonBackgroundColor, borderColor: theme.accentColor }]}
+              accessibilityRole="button"
+              accessibilityLabel="Virtual Background"
+            >
+              <FontAwesome5 name="image" size={14} color={theme.buttonTextColor} />
+              <Text style={[styles.switchCameraButtonText, { color: theme.buttonTextColor }]}>Virtual Background</Text>
+            </Pressable>
+          </View>
+        )}
       </View>
     </View>
   );

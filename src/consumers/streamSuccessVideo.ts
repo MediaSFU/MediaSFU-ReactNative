@@ -8,6 +8,7 @@ import {
   CreateSendTransportType, ConnectSendTransportVideoType, ReorderStreamsType, HParamsType, VParamsType,
 } from '../@types/types';
 import { MediaStream } from '../methods/utils/webrtc/webrtc';
+import { applyStoredNativeVirtualBackground } from '../methods/utils/nativeVirtualBackground';
 
 export interface StreamSuccessVideoParameters extends CreateSendTransportParameters, ConnectSendTransportVideoParameters, ReorderStreamsParameters {
   socket: Socket;
@@ -75,6 +76,8 @@ export const streamSuccessVideo: StreamSuccessVideoType = async ({
   stream,
   parameters,
 }): Promise<void> => {
+  // Android/iOS: a background chosen earlier this session follows the new camera track.
+  applyStoredNativeVirtualBackground(stream);
   await (sharedStreamSuccessVideo as unknown as (options: {
     stream: MediaStream;
     parameters: StreamSuccessVideoParameters & {

@@ -4,6 +4,8 @@ import { StreamSuccessScreenType, StreamSuccessScreenParameters, ShowAlert, Medi
 import { canCaptureDisplayAudioOnPlatform, ScreenAudioChoice, ScreenAudioMode } from './screenAudio';
 import { promptScreenAudioChoice } from '../components/miscComponents/ScreenAudioPrompt';
 import { resolveScreenCapture, startCustomScreenCapture, ScreenCaptureOverride } from './screenCapture';
+import { getNativeScreenCapture } from './nativeScreenCapture';
+import { getNativeMediaCapabilities } from '../native/mediasfuNative';
 
 
 export interface StartShareScreenParameters extends StreamSuccessScreenParameters {
@@ -90,6 +92,23 @@ export const startShareScreen = async (options: StartShareScreenOptions): Promis
   const provider = resolveScreenCapture(parameters.screenCapture);
   if (provider) {
     await startCustomScreenCapture({ parameters: parameters as any, provider });
+    return;
+  }
+  // Android/iOS: the SDK's own capture (MediaProjection / ReplayKit broadcast extension).
+  const nativeProvider = getNativeScreenCapture();
+  if (nativeProvider) {
+    const capabilities = await getNativeMediaCapabilities();
+    if (!capabilities.screenCapture) {
+      console.log('MediaSFU screen share unavailable:', capabilities.screenCaptureIssue);
+      parameters.showAlert?.({
+        message: 'Screen sharing is not set up in this app build.',
+        type: 'danger',
+        duration: 3000,
+      });
+      parameters.updateShared(false);
+      return;
+    }
+    await startCustomScreenCapture({ parameters: parameters as any, provider: nativeProvider });
     return;
   }
   // Native builds never request display audio (and never show the prompt), even if a polyfill fakes a browser.

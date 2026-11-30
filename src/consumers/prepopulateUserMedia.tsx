@@ -2,6 +2,8 @@ import React from 'react';
 import MiniCard from '../components/displayComponents/MiniCard';
 import VideoCard from '../components/displayComponents/VideoCard';
 import AudioCard from '../components/displayComponents/AudioCard';
+import ScreenShareSelfPanel from '../components/displayComponents/ScreenShareSelfPanel';
+import { getScreenShareStartedAt, shouldShowScreenShareSelfPanel } from './screenCapture';
 // import { RTCView } from "../methods/utils/webrtc/webrtc";
 import {
   Participant, Stream, AudioCardParameters, EventType,
@@ -643,6 +645,22 @@ export async function prepopulateUserMedia({
 
         if (whiteboardStarted && !whiteboardEnded) {
           // Whiteboard is active
+        } else if (shared && !annotateScreenStream && shouldShowScreenShareSelfPanel()) {
+          // On a phone the sharer sees a "You're sharing" panel instead of their own screen repeating itself.
+          newComponent.push(
+            <ScreenShareSelfPanel
+              key="screen-share-self-panel"
+              isDarkMode={isDarkMode}
+              startedAt={getScreenShareStartedAt()}
+              onStop={async () => {
+                const latest = getUpdatedAllParams();
+                const click = (latest as any).clickScreenShare;
+                if (typeof click === 'function') {
+                  await click({ parameters: latest });
+                }
+              }}
+            />,
+          );
         } else {
           newComponent.push(
             buildVideoCard({

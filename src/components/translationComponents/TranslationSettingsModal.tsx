@@ -12,7 +12,14 @@ import {
 } from 'react-native';
 import RNPickerSelect from 'react-native-picker-select';
 import type { Socket } from 'socket.io-client';
-import { getLanguageName, getCommonLanguages } from 'mediasfu-shared';
+import { getLanguageName, SUPPORTED_LANGUAGE_CODES } from 'mediasfu-shared';
+import {
+  AUTO_DETECT_LANGUAGES,
+  filterSpeakerLanguages,
+  groupListenerLanguages,
+  type LanguageCapabilityStack,
+  type ListenerGroup,
+} from '../../utils/translationLanguageCapabilities';
 import type {
   LanguageEntry,
   LanguageMode,
@@ -28,6 +35,7 @@ import { getModalPosition } from '../../methods/utils/getModalPosition';
 type PickerItem = {
   label: string;
   value: string | null;
+  inputLabel?: string;
 };
 
 interface TranslationSettingsModalProps {
@@ -64,46 +72,107 @@ interface TranslationSettingsModalProps {
   roomName?: string;
   socket?: Socket | null;
   showAlert?: ShowAlert;
+  /**
+   * Provider stack used to rate languages in the pickers: 'system' (default), 'demo', or a custom
+   * `{ stt, llm, tts }` stack.
+   */
+  languageCapabilityStack?: LanguageCapabilityStack;
 }
 
 const dedupe = (codes: string[]) =>
   Array.from(new Set(codes.map((code) => code.toLowerCase())));
 
-const buildLanguageItems = ({
+const resolveLanguageCodes = ({
   mode,
   allowedLanguages,
   blockedLanguages,
-  includeAuto = false,
 }: {
   mode?: LanguageMode;
   allowedLanguages?: LanguageEntry[];
   blockedLanguages?: string[];
-  includeAuto?: boolean;
-}): PickerItem[] => {
-  const supported = new Map(
-    getCommonLanguages('en').map((option) => [option.code.toLowerCase(), option])
-  );
-
+}): string[] => {
   let codes =
     mode === 'allowlist' && allowedLanguages?.length
       ? allowedLanguages.map((entry) => entry.code)
-      : Array.from(supported.keys());
+      : [...SUPPORTED_LANGUAGE_CODES];
 
   if (mode === 'blocklist' && blockedLanguages?.length) {
     const blocked = new Set(blockedLanguages.map((code) => code.toLowerCase()));
     codes = codes.filter((code) => !blocked.has(code.toLowerCase()));
   }
 
-  if (!includeAuto) {
-    codes = codes.filter((code) => code.toLowerCase() !== 'auto');
-  }
+  return dedupe(codes);
+};
 
-  return dedupe(codes)
-    .map((code) => ({
-      label: getLanguageName(code),
+const byLabel = (left: PickerItem, right: PickerItem) => left.label.localeCompare(right.label);
+
+/** Spoken languages that transcribe well; basic support is listed as beta. */
+const buildSpokenLanguageItems = (
+  codes: string[],
+  includeAuto: boolean,
+  stack: LanguageCapabilityStack
+): PickerItem[] => {
+  const languageCodes = codes.filter((code) => code !== 'auto');
+  const listed = filterSpeakerLanguages(languageCodes.map((code) => ({ code })), stack);
+  // Fall back to the room's list if the rating would leave nothing to pick.
+  const rows = listed.length > 0 || languageCodes.length === 0
+    ? listed
+    : languageCodes.map((code) => ({ code, beta: false }));
+  const items = rows
+    .map(({ code, beta }) => ({
+      label: beta ? `${getLanguageName(code)} (beta)` : getLanguageName(code),
       value: code,
     }))
-    .sort((left, right) => left.label.localeCompare(right.label));
+    .sort(byLabel);
+
+  return includeAuto && codes.includes('auto')
+    ? [{ label: getLanguageName('auto'), value: 'auto' }, ...items]
+    : items;
+};
+
+const LISTENER_GROUP_SUFFIX: Partial<Record<ListenerGroup, string>> = {
+  'captions-basic-voice': 'captions + basic voice',
+  'captions-only': 'captions only',
+  'captions-preview': 'preview captions',
+};
+
+/**
+ * Listener languages ordered natural voice, captions + basic voice, captions only, then preview
+ * (only when requested or already selected). Languages without usable captions are not listed.
+ */
+const buildListenLanguageItems = (
+  codes: string[],
+  stack: LanguageCapabilityStack,
+  includePreview: boolean,
+  selectedValues: Array<string | null>
+): { items: PickerItem[]; hasPreview: boolean } => {
+  const groups = groupListenerLanguages(
+    codes.filter((code) => code !== 'auto').map((code) => ({ code, name: getLanguageName(code) })),
+    stack
+  );
+  const items: PickerItem[] = [];
+  let hasPreview = false;
+
+  for (const group of groups) {
+    if (group.group === 'captions-preview') {
+      hasPreview = true;
+      if (!includePreview && !group.languages.some((lang) => selectedValues.includes(lang.code))) {
+        continue;
+      }
+    }
+    const suffix = LISTENER_GROUP_SUFFIX[group.group];
+    items.push(
+      ...group.languages
+        .map((lang) => ({
+          label: suffix ? `${lang.name} · ${suffix}` : lang.name,
+          inputLabel: lang.name,
+          value: lang.code,
+        }))
+        .sort(byLabel)
+    );
+  }
+
+  return { items, hasPreview };
 };
 
 const areMapsEqual = (left: Map<string, string>, right: Map<string, string>) => {
@@ -151,6 +220,7 @@ const TranslationSettingsModal: React.FC<TranslationSettingsModalProps> = ({
   roomName,
   socket,
   showAlert,
+  languageCapabilityStack = 'system',
 }) => {
   const [localSpokenLanguage, setLocalSpokenLanguage] = useState(mySpokenLanguage);
   const [localSpokenEnabled, setLocalSpokenEnabled] = useState(
@@ -173,6 +243,7 @@ const TranslationSettingsModal: React.FC<TranslationSettingsModalProps> = ({
   );
   const [isSaving, setIsSaving] = useState(false);
   const [activeTab, setActiveTab] = useState<'speaking' | 'listening'>('speaking');
+  const [showPreviewLanguages, setShowPreviewLanguages] = useState(false);
   const hasInitializedVisibleSession = useRef(false);
 
   useEffect(() => {
@@ -208,24 +279,49 @@ const TranslationSettingsModal: React.FC<TranslationSettingsModalProps> = ({
 
   const spokenLanguageItems = useMemo(
     () =>
-      buildLanguageItems({
-        mode: translationConfig?.spokenLanguageMode,
-        allowedLanguages: translationConfig?.allowedSpokenLanguages,
-        blockedLanguages: translationConfig?.blockedSpokenLanguages,
-        includeAuto: translationConfig?.autoDetectSpokenLanguage,
-      }),
-    [translationConfig]
+      buildSpokenLanguageItems(
+        resolveLanguageCodes({
+          mode: translationConfig?.spokenLanguageMode,
+          allowedLanguages: translationConfig?.allowedSpokenLanguages,
+          blockedLanguages: translationConfig?.blockedSpokenLanguages,
+        }),
+        Boolean(translationConfig?.autoDetectSpokenLanguage),
+        languageCapabilityStack
+      ),
+    [translationConfig, languageCapabilityStack]
   );
 
-  const listenLanguageItems = useMemo(
+  const listenLanguageCodes = useMemo(
     () =>
-      buildLanguageItems({
+      resolveLanguageCodes({
         mode: translationConfig?.listenLanguageMode,
         allowedLanguages: translationConfig?.allowedListenLanguages,
         blockedLanguages: translationConfig?.blockedListenLanguages,
       }),
     [translationConfig]
   );
+
+  const { items: listenLanguageItems, hasPreview: hasPreviewLanguages } = useMemo(
+    () =>
+      buildListenLanguageItems(listenLanguageCodes, languageCapabilityStack, showPreviewLanguages, [
+        localDefaultOutputLanguage,
+        localDefaultListenLanguage,
+        ...Array.from(localListenPreferences.values()),
+      ]),
+    [
+      listenLanguageCodes,
+      languageCapabilityStack,
+      showPreviewLanguages,
+      localDefaultOutputLanguage,
+      localDefaultListenLanguage,
+      localListenPreferences,
+    ]
+  );
+
+  const autoDetectHint = useMemo(() => {
+    const examples = AUTO_DETECT_LANGUAGES.slice(0, 4).map((code) => getLanguageName(code)).join(', ');
+    return `Reliable for ${AUTO_DETECT_LANGUAGES.length} languages, including ${examples}. For other languages, choose yours for accurate translation.`;
+  }, []);
 
   const speakerRows = useMemo(
     () =>
@@ -255,6 +351,18 @@ const TranslationSettingsModal: React.FC<TranslationSettingsModalProps> = ({
   if (!isTranslationSettingsModalVisible) {
     return null;
   }
+
+  const previewToggle = hasPreviewLanguages ? (
+    <TouchableOpacity
+      accessibilityRole="button"
+      onPress={() => setShowPreviewLanguages((value) => !value)}
+      style={styles.linkButton}
+    >
+      <Text style={[styles.linkButtonText, { color: theme.accentColor }]}>
+        {showPreviewLanguages ? 'Show fewer languages' : 'Show more languages'}
+      </Text>
+    </TouchableOpacity>
+  ) : null;
 
   const handleSpeakerPreferenceChange = (
     speakerId: string,
@@ -494,6 +602,11 @@ const TranslationSettingsModal: React.FC<TranslationSettingsModalProps> = ({
                   placeholder={{ label: 'Select spoken language', value: null }}
                   useNativeAndroidPickerStyle={false}
                 />
+                {translationConfig?.autoDetectSpokenLanguage ? (
+                  <Text style={[styles.bodyText, { color: theme.mutedTextColor }]}>
+                    Auto-detect: {autoDetectHint}
+                  </Text>
+                ) : null}
 
                 <Text style={[styles.fieldLabel, { color: theme.textColor }]}>Audience output language</Text>
                 <RNPickerSelect
@@ -505,6 +618,7 @@ const TranslationSettingsModal: React.FC<TranslationSettingsModalProps> = ({
                   placeholder={{ label: 'Same as spoken language', value: null }}
                   useNativeAndroidPickerStyle={false}
                 />
+                {localSpokenEnabled ? previewToggle : null}
               </View>
             ) : (
               /* ── Listen To tab ── */
@@ -544,6 +658,7 @@ const TranslationSettingsModal: React.FC<TranslationSettingsModalProps> = ({
                         placeholder={{ label: 'Original audio', value: null }}
                         useNativeAndroidPickerStyle={false}
                       />
+                      {previewToggle}
                     </>
                   ) : (
                     <View style={styles.speakerList}>
@@ -592,6 +707,7 @@ const TranslationSettingsModal: React.FC<TranslationSettingsModalProps> = ({
                           );
                         })
                       )}
+                      {speakerRows.length > 0 ? previewToggle : null}
                     </View>
                   )}
                 </View>
@@ -756,6 +872,14 @@ const styles = StyleSheet.create({
   },
   speakerPicker: {
     minWidth: 160,
+  },
+  linkButton: {
+    alignSelf: 'flex-start',
+    paddingVertical: 4,
+  },
+  linkButtonText: {
+    fontSize: 13,
+    fontWeight: '600',
   },
   footer: {
     flexDirection: 'row',

@@ -81,6 +81,7 @@ export * from './src/components_modern/screenboard_components/ModernScreenboardM
 // Polls and Background
 export * from './src/components/pollsComponents/PollModal';
 export * from './src/components/breakoutComponents/BreakoutRoomsModal';
+export * from './src/components/breakoutComponents/BreakoutTimerControls';
 export * from './src/components/backgroundComponents/BackgroundModal';
 export * from './src/components/translationComponents/TranslationSettingsModal';
 export * from './src/components/whiteboardComponents/ConfigureWhiteboardModal';
@@ -125,6 +126,9 @@ export * from './src/sockets/SocketManager';
 export * from './src/sockets/mediaSocketErrors';
 export * from './src/consumers/screenAudio';
 export * from './src/consumers/screenCapture';
+export * from './src/consumers/nativeScreenCapture';
+export * from './src/native/mediasfuNative';
+export * from './src/methods/utils/nativeVirtualBackground';
 export * from './src/ProducerClient/producerClientEmits/joinRoomClient';
 export * from './src/producers/producerEmits/joinLocalRoom';
 export * from './src/ProducerClient/producerClientEmits/updateRoomParametersClient';
@@ -292,6 +296,7 @@ export * from './src/methods/utils/generateRandomPolls';
 export * from './src/components/displayComponents/MeetingProgressTimer';
 export * from './src/components/displayComponents/MiniAudio';
 export * from './src/components/displayComponents/MiniCard';
+export * from './src/components/displayComponents/ScreenShareSelfPanel';
 export * from './src/components/displayComponents/AudioCard';
 export * from './src/components/displayComponents/VideoCard';
 export * from './src/components/displayComponents/CardVideoDisplay';
@@ -299,6 +304,8 @@ export * from './src/components/displayComponents/MiniCardAudio';
 export * from './src/methods/utils/MiniAudioPlayer/MiniAudioPlayer';
 export * from './src/methods/utils/ScreenAudioPlayer/ScreenAudioPlayer';
 export * from './src/components/miscComponents/ScreenAudioPrompt';
+export { NativeScreenCaptureHost } from './src/components/miscComponents/NativeScreenCaptureHost';
+export * from './src/components/backgroundComponents/NativeBackgroundPicker';
 export * from './src/methods/utils/SoundPlayer';
 
 // new utils
@@ -306,6 +313,8 @@ export * from './src/methods/utils/joinRoomOnMediaSFU';
 export * from './src/methods/utils/createRoomOnMediaSFU';
 export * from './src/methods/utils/checkLimitsAndMakeRequest';
 export * from './src/methods/utils/createResponseJoinRoom';
+// Participant rejoin: "You joined from another tab or device." + credential reuse after a restart.
+export * from './src/producers/socketReceiveMethods/sessionReplaced';
 
 //initial values
 import { initialValuesState } from './src/methods/utils/initialValuesState';
@@ -507,6 +516,7 @@ import { generateRandomPolls } from './src/methods/utils/generateRandomPolls';
 import MeetingProgressTimer from './src/components/displayComponents/MeetingProgressTimer';
 import MiniAudio from './src/components/displayComponents/MiniAudio';
 import MiniCard from './src/components/displayComponents/MiniCard';
+import ScreenShareSelfPanel from './src/components/displayComponents/ScreenShareSelfPanel';
 import AudioCard from './src/components/displayComponents/AudioCard';
 import VideoCard from './src/components/displayComponents/VideoCard';
 import CardVideoDisplay from './src/components/displayComponents/CardVideoDisplay';
@@ -678,6 +688,7 @@ export {
   MeetingProgressTimer,
   MiniAudio,
   MiniCard,
+  ScreenShareSelfPanel,
   AudioCard,
   VideoCard,
   CardVideoDisplay,

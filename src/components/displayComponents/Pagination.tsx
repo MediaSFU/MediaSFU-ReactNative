@@ -8,6 +8,7 @@ import {
   StyleProp,
   ViewStyle,
 } from 'react-native';
+import { BreakoutCountdown } from '../breakoutComponents/BreakoutTimerControls';
 import FontAwesome from 'react-native-vector-icons/FontAwesome';
 import { Socket } from 'socket.io-client';
 import { generatePageContent, GeneratePageContentOptions, GeneratePageContentParameters } from '../../consumers/generatePageContent';
@@ -292,9 +293,10 @@ const Pagination: React.FC<PaginationOptions> = ({
           );
         }
       } else {
+        // breakout-rooms-v2: the participant's own room shows the time left on the breakout timer.
         displayItem = (
           <Text style={styles.pageText}>
-            Room {roomNumber}
+            Room {roomNumber} <BreakoutCountdown style={{ fontSize: 12 }} />
           </Text>
         );
       }

@@ -231,5 +231,5 @@ export const updateRoomParametersClient = ({ parameters, simulcastOff, roomCapac
     parameters,
     simulcastOff,
     roomCapacity,
-  });
+  } as Parameters<typeof sharedUpdateRoomParametersClient>[0]);
 };

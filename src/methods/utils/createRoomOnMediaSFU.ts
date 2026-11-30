@@ -1,3 +1,5 @@
+// Keeps rejoin credentials in AsyncStorage (participant-rejoin-v1) before the first create/join.
+import '../../producers/socketReceiveMethods/sessionReplaced';
 import type {
     CreateJoinRoomError,
     CreateJoinRoomResponse,

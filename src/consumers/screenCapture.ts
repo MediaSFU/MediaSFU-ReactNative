@@ -6,9 +6,10 @@ import { MediaStream, ShowAlert } from '../@types/types';
 /**
  * Bring-your-own screen capture.
  *
- * The SDK ships no screen capture for Android or iOS. An app that has its own (for example an Android MediaProjection
- * foreground service or an iOS ReplayKit broadcast extension feeding react-native-webrtc) passes it as
- * `uiOverrides.screenCapture`. The SDK then publishes the returned stream exactly like a browser screen share: screen
+ * On Android and iOS the SDK has its own screen capture (see `nativeScreenCapture.ts` and
+ * docs/SCREEN_SHARE_AND_BACKGROUNDS.md). An app with a different capture (for example one that also captures system
+ * audio) passes it as `uiOverrides.screenCapture`, which replaces the built-in one on every platform. The SDK then
+ * publishes the returned stream exactly like a browser screen share: screen
  * layout, annotation, recording layout, stop handling and, when the media server supports it, the stream's audio track
  * as screen audio. Without an override nothing changes.
  *
@@ -76,6 +77,27 @@ export interface CustomScreenCaptureParameters {
   [key: string]: any;
 }
 
+// When the current share was published (ms since epoch), for the sharer's own "You're sharing" panel.
+let shareStartedAt: number | null = null;
+
+/** When the local screen share started, or null when nothing is shared through a capture provider. */
+export const getScreenShareStartedAt = (): number | null => shareStartedAt;
+
+let showSelfPreviewOnMobile = false;
+
+/**
+ * On Android and iOS the sharer sees a "You're sharing your screen" panel with a Stop button instead of a live
+ * preview of their own screen (which repeats itself like a tunnel and hides the room). Pass true to show the live
+ * preview instead.
+ */
+export const setScreenShareSelfPreview = (show: boolean): void => {
+  showSelfPreviewOnMobile = show;
+};
+
+/** True when the sharer should see the panel rather than their own screen (Android/iOS, unless turned off). */
+export const shouldShowScreenShareSelfPanel = (): boolean =>
+  (Platform.OS === 'android' || Platform.OS === 'ios') && !showSelfPreviewOnMobile;
+
 // Active custom captures, keyed by the room's producer socket, so `stopShareScreen` can call `onStop`.
 const activeCaptures = new WeakMap<object, { provider: ScreenCaptureProvider; stream: MediaStream }>();
 const captureKey = (parameters: { socket?: object | null }) => parameters.socket || null;
@@ -141,16 +163,19 @@ export const startCustomScreenCapture = async ({
 
   const key = captureKey(parameters);
   if (key) {activeCaptures.set(key, { provider, stream });}
+  shareStartedAt = Date.now();
   try {
     await parameters.streamSuccessScreen({ stream, parameters });
     updateShared(true);
   } catch (error) {
+    shareStartedAt = null;
     console.log('Error publishing custom screen capture', error);
   }
 };
 
 /** Calls the custom capture's `onStop` once, after the share has stopped. */
 export const finishCustomScreenCapture = async (parameters: { socket?: object | null }): Promise<void> => {
+  shareStartedAt = null;
   const key = captureKey(parameters);
   const active = key ? activeCaptures.get(key) : undefined;
   if (!key || !active) {return;}

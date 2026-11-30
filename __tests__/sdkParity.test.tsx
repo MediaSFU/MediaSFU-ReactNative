@@ -268,13 +268,14 @@ describe('startShareScreen: screen-audio gate', () => {
   const requestedAudio = (parameters: any) => parameters.mediaDevices.getDisplayMedia.mock.calls[0][0].audio;
 
   it('never requests display audio or prompts on native, even if the app claims capture', async () => {
+    // Native builds use the SDK's own capture (no display audio); without its native module nothing is requested.
     setPlatform('android');
     const screenAudioPrompt = jest.fn(async () => 'audio' as const);
     const parameters = buildParameters({ displayAudioCapable: true, screenAudioPrompt });
     await startShareScreen({ parameters });
     expect(screenAudioPrompt).not.toHaveBeenCalled();
-    expect(requestedAudio(parameters)).toBe(false);
-    expect(parameters.updateShared).toHaveBeenLastCalledWith(true);
+    expect(parameters.mediaDevices.getDisplayMedia).not.toHaveBeenCalled();
+    expect(parameters.updateShared).toHaveBeenLastCalledWith(false);
   });
 
   it('asks on the web and honours each answer', async () => {
@@ -396,12 +397,12 @@ describe('custom screen capture (uiOverrides.screenCapture)', () => {
     ...overrides,
   }) as any;
 
-  it('keeps the old native behaviour without an override', async () => {
+  it('says screen sharing is not set up when the build lacks the native module', async () => {
     setPlatform('ios');
     const parameters = buildParameters();
     await startShareScreen({ parameters });
     expect(parameters.showAlert).toHaveBeenCalledWith(expect.objectContaining({
-      message: 'You cannot share screen while on mobile',
+      message: 'Screen sharing is not set up in this app build.',
     }));
     expect(parameters.streamSuccessScreen).not.toHaveBeenCalled();
   });

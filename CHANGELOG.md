@@ -1,5 +1,43 @@
 # Changelog
 
+## 2.9.0 — 2026-11-29
+
+- Includes everything in 2.8.0.
+- **Native screen sharing on Android and iOS.** The Share Screen button now shares the phone's screen. Android uses MediaProjection: the SDK switches on react-native-webrtc's `mediaProjection` foreground service, which starts after the user accepts the system prompt and before capture begins (Android 14). iOS uses a ReplayKit Broadcast Upload Extension that sends frames to the app through a shared app group; its sources ship in `native/ios/BroadcastExtension`. Cancelling the system prompt or sheet cancels quietly; stopping from the notification, Control Center or the status pill ends the share in the room. Screen audio is not captured on either platform. `uiOverrides.screenCapture` still replaces the built-in capture.
+- **Virtual backgrounds on Android and iOS.** Settings → Virtual Background opens a live preview with None, Light blur, Blur and six pictures (the web SDK's set). The effect runs inside the capture pipeline (ML Kit selfie segmentation on Android, Vision person segmentation on iOS 15+), so preview, published video and recordings match, and it follows the camera through switches and restarts. New exports: `applyNativeVirtualBackground`, `clearNativeVirtualBackground`, `isNativeVirtualBackgroundSupported`, `getNativeVirtualBackground`, `NativeBackgroundPicker`, `DEFAULT_BACKGROUND_IMAGES`.
+- **"You're sharing your screen" panel.** While the phone shares its screen, the sharer's main stage shows a panel instead of a live preview of their own screen, which repeats itself like a tunnel and hides the room. It says what is shared, shows a running timer, and has a red **Stop sharing** button. `setScreenShareSelfPreview(true)` brings the live preview back. Annotating a share keeps the live preview. New exports: `ScreenShareSelfPanel`, `setScreenShareSelfPreview`, `shouldShowScreenShareSelfPanel`, `getScreenShareStartedAt`.
+- **The SDK now has native code** (`native/android`, `native/ios`, `mediasfu-reactnative.podspec`, linked by autolinking). Rebuild the app after upgrading (`pod install` on iOS). Until then, or in builds without it, both features report themselves unavailable and nothing else changes. New exports: `getNativeMediaCapabilities`, `NativeScreenCaptureHost`, `createNativeScreenCapture`, `getNativeScreenCapture`.
+- Android: the SDK's manifest adds `FOREGROUND_SERVICE` and `FOREGROUND_SERVICE_MEDIA_PROJECTION`. `mediasfuVirtualBackground=false` in gradle.properties leaves the ML Kit model (about 4.5 MB) out.
+- Setup guide: `docs/SCREEN_SHARE_AND_BACKGROUNDS.md`.
+
+## 2.8.0 — 2026-11-29
+
+- Requires `mediasfu-shared` 1.6.0.
+- **Breakout room timers.** Hosts can give breakout rooms a length when starting them (the breakout modal (classic and modern): a timer choice before the start; while rooms run, the time left and **+5 min**). The server owns the deadline and ends the rooms itself. Participants see the time left next to their own room in the pagination, "Returning to the main room in 60 seconds" one minute before the end, and "Breakout rooms have ended: time is up" when the timer ends them. New exports: BreakoutTimerControls, BreakoutCountdown and useBreakoutCountdown.
+- **Participants open their own breakout room.** When rooms start, or a participant is moved while they run, their view goes to their room's page instead of staying on the main room. When rooms end, it returns to the first page. A reconnecting host gets their current room back.
+- **The display type survives breakouts.** It is kept when the host starts rooms and restored when they end.
+- **Room plans are checked with the server's reasons**, for example "ann is in both Room 1 and Room 2" or "Room 1 has more than 2 participants". An edit of running rooms may leave a room empty.
+- Video quality tiers are matched in any case, so a "qnhd" room gets the QnHD frame rate, capture size and bitrate.
+
+## 2.7.0 — 2026-11-12
+
+- Requires `mediasfu-shared` 1.5.0 or later.
+- **Joined from another device.** When the same person joins the room again elsewhere (another phone, a browser tab, or this app opened again), this device now shows "You joined from another tab or device." with **Use this one** and **Close**, instead of a generic disconnect, and never rejoins on its own. The disconnect that follows shows no extra alert. **Use this one** reconnects with the credentials this connection used. All five room components (Generic, Broadcast, Chat, Conference, Webinar) handle it.
+- **Rejoin after an app restart.** `createRoomOnMediaSFU` and `joinRoomOnMediaSFU` keep the room credential in AsyncStorage for 24 hours (per room and name), so joining again after a restart rejoins as the same participant instead of failing with "Name is already taken". Use `setRejoinCredentialStorage` to pick another store.
+- New exports: `sessionReplaced` (React Native dialog), `configureRejoinCredentialStorage`, and from `mediasfu-shared`: `wasSessionReplaced`, `clearSessionReplaced`, `SESSION_REPLACED_MESSAGE`, `rememberRejoinCredential`, `readRejoinCredential`, `readRejoinCredentialAsync`, `forgetRejoinCredential`, `setRejoinCredentialStorage`, `createMemoryRejoinCredentialStorage`.
+
+## 2.6.1 — 2026-10-27
+
+- Requires `mediasfu-shared` 1.4.1 or later.
+- **Camera bitrates are set by MediaSFU.** The `videoBitrateProfile` option added in 2.6.0 is removed; camera bitrates follow the room's quality tier. Apps that still pass it are unaffected: the value is ignored.
+
+## 2.6.0 — 2026-10-27
+
+- Requires `mediasfu-shared` 1.4.0 or later.
+- **Leaner camera bitrates.** Rooms now use camera bitrates sized for webcam content at each tier's frame rate (HD 2.25×, FHD 3× the SD ladder instead of 4× and 8×). This lowers bandwidth and cost and holds up better on weak links.
+- **Smarter language pickers.** The translation settings modal groups listener languages by measured quality (natural voice, captions with a basic voice, captions only) and marks speaker languages as supported, beta or not offered. Ratings follow the room's preset, or a custom `{ stt, llm, tts }` stack passed as `languageCapabilityStack`.
+- **From `mediasfu-shared` 1.4.0:** HLS playback failover (`getHlsPlaybackCandidates`, `fallbackSources` on `attachPlayback`), and leaving a room no longer throws when the disconnect handler mutes a stream that is already gone.
+
 ## 2.5.2 — 2026-10-18
 
 - **Readable names on camera-off tiles.** Grid tiles for members with no camera or microphone (mini cards) now show the member's `displayName`, like video and audio cards already do, falling back to the member name. A room creator who set a display name no longer appears to others as their user name.
