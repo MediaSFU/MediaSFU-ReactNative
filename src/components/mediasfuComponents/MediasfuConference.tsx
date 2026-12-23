@@ -1,3 +1,4 @@
+import { hintOnce, type OnPreJoinErrorType } from 'mediasfu-shared';
 import React, { useEffect, useState, useRef } from 'react';
 import { Text, View, Platform, Dimensions, StatusBar } from 'react-native';
 import Orientation from '../../methods/utils/orientation/orientation';
@@ -259,17 +260,37 @@ import {
 import { createResponseJoinRoom } from '../../methods/utils/createResponseJoinRoom';
 
 export type MediasfuConferenceOptions = {
+  /**
+   * The first page. Pass `PreJoinPage` for the Create / Join form. The default, `WelcomePage`, asks for the token of an
+   * existing room and reads neither your key nor your own create and join functions. `ModernMediasfuGeneric` has the form.
+   */
   PrejoinPage?: (
     options: PreJoinPageOptions | WelcomePageOptions
   ) => React.ReactNode;
+  /** Address of your own MediaSFU Open server. Leave it out for MediaSFU Cloud. */
   localLink?: string;
+  /**
+   * Matters only with `localLink`: also connect the room to MediaSFU Cloud, with the credentials your server holds. Default true.
+   */
   connectMediaSFU?: boolean;
+  /**
+   * Your MediaSFU API user name and 64-character key, for your own device only: they can be read out of an app.
+   * In an app for other people, leave this out and pass `createMediaSFURoom` and `joinMediaSFURoom`.
+   */
   credentials?: { apiUserName: string; apiKey: string };
+  /**
+   * Show the room without connecting to anything: for design work, tests and demos. Use it with `useSeed` and `seedData`.
+   */
   useLocalUIMode?: boolean;
+  /** People, messages, polls and so on to show with `useSeed`. */
   seedData?: SeedData;
+  /** Fill the room with `seedData`. Default false. */
   useSeed?: boolean;
+  /** Address of your logo, shown on the first page. Default: the MediaSFU logo. */
   imgSrc?: string;
+  /** The room state you keep for your own screens. With `useMediasfuHeadless()`, pass `room.sourceParameters`. */
   sourceParameters?: { [key: string]: any };
+  /** Receives the newest room state, methods included, after every change. */
   updateSourceParameters?: (data: { [key: string]: any }) => void;
   /**
    * Called whenever the media graph changes — new/lost streams, a local
@@ -280,21 +301,52 @@ export type MediasfuConferenceOptions = {
    * without polling.
    */
   onMediaChanged?: (info: { reasons: string[]; parameters: any }) => void;
+  /**
+   * `false` runs the room without any screen of ours, for your own screens. It then needs `noUIPreJoinOptions` and a
+   * `PrejoinPage` that reads them (`PreJoinPage`, or use `ModernMediasfuGeneric`). Default true.
+   */
   returnUI?: boolean;
   /** Disable camera simulcast even in larger rooms. */
   simulcastOff?: boolean;
   /** Capacity hint for servers that omit capacity in their join response. */
   roomCapacity?: number;
+  /**
+   * Which room to create or join without the form:
+   * `{ action: "create", userName, duration, capacity, eventType }` or `{ action: "join", meetingID, userName }`.
+   * `userName` is 2 to 10 letters or digits. With `returnUI` on, also set `autoProceedPreJoin`.
+   */
   noUIPreJoinOptions?: CreateMediaSFURoomOptions | JoinMediaSFURoomOptions;
+  /** Your own join function. It receives `{ payload }`, asks your server, and returns `{ success, data }`. */
   joinMediaSFURoom?: JoinRoomOnMediaSFUType;
+  /**
+   * Your own create function. It receives `{ payload }`, asks your server, and returns `{ success, data }`.
+   * See https://mediasfu.com/docs/usage/secure-backend-proxy/
+   */
   createMediaSFURoom?: CreateRoomOnMediaSFUType;
+  /**
+   * Called when a room could not be created or joined. Needed most with `returnUI={false}`, where no form shows the
+   * reason. Without it, the reason goes to the console.
+   */
+  onPreJoinError?: OnPreJoinErrorType;
+  /** Called once when this person is out of the room: they left, were removed, or the room ended. */
+  onRoomEnded?: () => void;
 
   // Custom component props
+  /** Draws each person who has video, in place of our card. */
   customVideoCard?: CustomVideoCardType;
+  /** Draws each person who has no video, in place of our card. */
   customAudioCard?: CustomAudioCardType;
+  /** Draws the small card of a person, in place of ours. */
   customMiniCard?: CustomMiniCardType;
+  /**
+   * Your own room screen, shown once the room is joined. It receives `{ parameters }`: the room state and its methods.
+   */
   customComponent?: React.FC<{ parameters: any }>;
+  /** Styles for the outermost view of the room. */
   containerStyle?: object;
+  /**
+   * Replace single parts and keep the rest: `{ menuModal: { component: MyMenu } }`. Keep the object the same between renders.
+   */
   uiOverrides?: import('../../@types/types').MediasfuUICustomOverrides;
 };
 
@@ -408,6 +460,8 @@ const MediasfuConference: React.FC<MediasfuConferenceOptions> = ({
 
   joinMediaSFURoom,
   createMediaSFURoom,
+  onPreJoinError,
+  onRoomEnded,
   customVideoCard,
   customAudioCard,
   customMiniCard,
@@ -519,6 +573,31 @@ const MediasfuConference: React.FC<MediasfuConferenceOptions> = ({
 
   //validated is true if the user has entered the correct details and checked from the server
   const [validated, setValidated] = useState<boolean>(useLocalUIMode); // Validated state as boolean
+  const wasInRoom = useRef(false);
+  const onRoomEndedRef = useRef(onRoomEnded);
+  onRoomEndedRef.current = onRoomEnded;
+  useEffect(() => {
+    if (validated) {
+      wasInRoom.current = true;
+    } else if (wasInRoom.current) {
+      wasInRoom.current = false;
+      onRoomEndedRef.current?.();
+    }
+  }, [validated]);
+  useEffect(() => {
+    // The default first page asks for a room's own details and reads none of these.
+    if (
+      PrejoinPage === WelcomePage && !validated &&
+      (credentials?.apiKey || localLink || noUIPreJoinOptions || createMediaSFURoom || joinMediaSFURoom)
+    ) {
+      hintOnce(
+        'first-page',
+        'MediasfuConference opens WelcomePage, which asks for an existing room\'s token and ignores `credentials`, `localLink`, '
+          + '`noUIPreJoinOptions` and your own create and join functions. For the Create / Join form, import PreJoinPage and '
+          + 'pass PrejoinPage={PreJoinPage}, or use ModernMediasfuGeneric.',
+      );
+    }
+  }, []);
 
   // UseRef hooks with type annotations
   const localUIMode = useRef<boolean>(useLocalUIMode); // Local UI mode (desktop or touch) as boolean
@@ -5064,6 +5143,7 @@ const MediasfuConference: React.FC<MediasfuConferenceOptions> = ({
           noUIPreJoinOptions={noUIPreJoinOptions}
           joinMediaSFURoom={joinMediaSFURoom}
           createMediaSFURoom={createMediaSFURoom}
+          onPreJoinError={onPreJoinError}
         />
       ) : customComponent ? (
         React.createElement(customComponent, { parameters: { ...getAllParams(), ...mediaSFUFunctions() } })

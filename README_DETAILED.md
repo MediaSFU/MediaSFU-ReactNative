@@ -666,11 +666,14 @@ npm install \
 "mediasoup-client@^3.20.0" \
 "react@^19.1.0" \
 "react-color@^2.19.3" \
-"react-native@^0.82.0" \
+"react-native@~0.86.3" \
+"react-dom@19.2.3" \
 "react-native-gesture-handler@^2.32.0" \
 "react-native-permissions@^5.0.2" \
 "react-native-picker-select@^9.0.0" \
-"react-native-reanimated@^4.5.3" \
+"react-native-reanimated@~4.5.3" \
+"react-native-worklets@~0.11.3" \
+"react-native-image-picker@^7.1.0" \
 "react-native-safe-area-context@^5.7.0" \
 "react-native-screens@^4.26.0" \
 "react-native-sound@^0.11.2" \
@@ -832,11 +835,8 @@ If you are targeting other platforms, make sure to add the relevant permissions 
 
 ### 4. Install Required Dependencies
 
-The following dependencies should be automatically installed with `mediasfu-reactnative`. However, if they are not, you can install them manually:
-
-```bash
-npm install @react-native-clipboard/clipboard @react-native-async-storage/async-storage react-native-webrtc react-native-safe-area-context react-native-picker-select @react-native-picker/picker react-native-reanimated react-native-gesture-handler react-native-sound
-```
+React Native links native code only for packages that your own `package.json` names. Use the complete install line in the
+[README](README.md#install).
 
 ### Screen orientation
 

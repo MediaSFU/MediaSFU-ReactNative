@@ -1,5 +1,15 @@
 # Changelog
 
+## 2.12.0 — 2026-12-23
+
+- **You are told why a room did not start.** The new option `onPreJoinError` says what went wrong when a room could not be created or joined. Before, an app without our form got no message at all. Without a listener, the reason goes to the console.
+- **You are told when the call is over.** The new option `onRoomEnded` runs once when this person is out of the room: they left, were removed, or the room ended.
+- **No endless loading screen** when your own join function throws, or when the server at `localLink` is not reached.
+- **`localLink` with `noUIPreJoinOptions` starts by itself** once your server is connected, and creates the room type you asked for.
+- **Clear hints while you build.** The console now says when the API key is missing or still a placeholder, when a room without our form was given nothing to start, and when the first page does not match the options.
+- **Explanations in your editor.** Every option of the rooms now has one.
+- Requires `mediasfu-shared` 1.9.0.
+
 ## 2.11.0 — 2026-12-11
 
 - Requires `mediasfu-shared` 1.8.0. The exports below come from it.

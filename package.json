@@ -1,6 +1,6 @@
 {
   "name": "mediasfu-reactnative",
-  "version": "2.11.0",
+  "version": "2.12.0",
   "private": false,
   "main": "dist/main.js",
   "module": "dist/main.js",
@@ -44,6 +44,7 @@
     "docs/SCREEN_SHARE_AND_BACKGROUNDS.md"
   ],
   "scripts": {
+    "prepack": "node tests/readmeSignLanguage.test.cjs",
     "android": "react-native run-android",
     "ios": "react-native run-ios",
     "start": "react-native start",
@@ -91,7 +92,7 @@
     "socket.io-client": "^4.8.0"
   },
   "dependencies": {
-    "mediasfu-shared": "^1.8.0"
+    "mediasfu-shared": "^1.9.0"
   },
   "devDependencies": {
     "@babel/core": "^7.25.2",

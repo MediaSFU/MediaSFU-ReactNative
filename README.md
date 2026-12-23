@@ -18,9 +18,130 @@ UI, targeted customization, and fully headless custom UI.
 
 <p align="center"><a href="https://mediasfu.com/storybook/?path=/story/mediasfu-components-modern-mediasfu-generic--default">Open the live ModernMediasfuGeneric preview →</a></p>
 
-```bash
-npm install mediasfu-reactnative
+## Sign language in every conversation
+
+<a href="https://mediasfu.com/sign-language"><img align="right" width="220" src="https://mediasfu.com/images/usecases/sign-assist-signer-560.webp" alt="A woman signs hello to her camera"></a>
+
+Deaf and hearing people meet in the same room, each in their own language.
+
+- **Speech becomes signing.** A 3D avatar signs what people say, in American (ASL) or British Sign Language (BSL).
+- **Signing becomes captions and a voice (beta).** Someone signs ASL to an ordinary camera, one sign at a time for now. Everyone reads it, and can hear it, in English or over 90 other languages.
+- **One field on your server.** Your app doesn't change: the room it already shows has the avatar and the captions.
+
+```ts
+// On your server, with your account's API key: npm install mediasfu-shared
+import {
+  createRoomOnMediaSFU,
+  getSignAssistOnMediaSFU,
+  stopSignAssistOnMediaSFU,
+} from 'mediasfu-shared/methods';
+
+const account = {
+  apiUserName: process.env.MEDIASFU_API_USERNAME!,
+  apiKey: process.env.MEDIASFU_API_KEY!,
+};
+
+const created = await createRoomOnMediaSFU({
+  payload: {
+    action: 'create', userName: 'dana', duration: 60, capacity: 10, eventType: 'conference',
+    signAssist: {
+      signers: ['dana'],
+      avatar: true,
+      voice: true, // also speak what is signed
+      outputLanguage: 'es', // captions and voice from signing; English when left out
+    },
+  },
+  ...account,
+});
+
+if (!created.success || !created.data || !('roomName' in created.data)) {
+  throw new Error(JSON.stringify(created.data)); // for example SIGN_ASSIST_NOT_ENABLED
+}
+const { roomName } = created.data;
+
+// While the room runs: state, minutes and charge so far. Or stop it early.
+await getSignAssistOnMediaSFU({ roomName, ...account });
+await stopSignAssistOnMediaSFU({ roomName, ...account });
 ```
+
+`signers` are the user names whose signing is read. For BSL, use `signLanguage: 'bfi'` with `signers: []`: the avatar signs
+what is said.
+
+In meetings from $0.06 a minute, on any paid plan. We turn it on for your account when you ask.
+
+**[See it](https://mediasfu.com/sign-language)** · **[API](https://mediasfu.com/sign-language-api)** · **[Guide](https://mediasfu.com/docs/usage/sign-assist/)** · **[Request access](https://mediasfu.com/support)**
+
+## Install
+
+Needs React Native 0.82 to 0.86. A new app:
+
+```bash
+npx @react-native-community/cli@latest init MyRoom --version 0.86.3
+cd MyRoom
+```
+
+React Native links native code only for packages that your own `package.json` names, so install them together with the
+SDK:
+
+```bash
+npm install mediasfu-reactnative react-dom@19.2.3 \
+  react-native-webrtc@^124.0.8 react-native-permissions@^5.0.2 react-native-sound@^0.11.2 \
+  @react-native-async-storage/async-storage@^2.2.0 @react-native-clipboard/clipboard@^1.14.3 \
+  @react-native-picker/picker@^2.7.5 react-native-image-picker@^7.1.0 react-native-vector-icons@^10.2.0 \
+  react-native-safe-area-context@^5.7.0 react-native-gesture-handler@^2.32.0 \
+  react-native-reanimated@~4.5.3 react-native-worklets@~0.11.3
+```
+
+Keep the versions as written: newer ones of the last two need React Native 0.87.
+
+**Android**, in `android/app/src/main/AndroidManifest.xml`:
+
+```xml
+<uses-permission android:name="android.permission.INTERNET" />
+<uses-permission android:name="android.permission.CAMERA" />
+<uses-permission android:name="android.permission.RECORD_AUDIO" />
+<uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS" />
+```
+
+and at the end of `android/app/build.gradle`, for the icons:
+
+```gradle
+apply from: file("../../node_modules/react-native-vector-icons/fonts.gradle")
+```
+
+**iOS**, in `ios/MyRoom/Info.plist`:
+
+```xml
+<key>NSCameraUsageDescription</key>
+<string>The room shows your camera to the other people in it.</string>
+<key>NSMicrophoneUsageDescription</key>
+<string>The room lets the other people in it hear you.</string>
+```
+
+In `ios/Podfile`, above `target 'MyRoom' do`. Without these lines the camera and the microphone never start:
+
+```ruby
+def node_require(script)
+  require Pod::Executable.execute_command('node', ['-p',
+    "require.resolve('#{script}', {paths: [process.argv[1]]})", __dir__]).strip
+end
+node_require('react-native-permissions/scripts/setup.rb')
+setup_permissions(['Camera', 'Microphone'])
+```
+
+Then `cd ios && pod install`.
+
+**Both**: add the worklets plugin as the last one in `babel.config.js`, and restart Metro with
+`npm start -- --reset-cache`:
+
+```js
+module.exports = {
+  presets: ['module:@react-native/babel-preset'],
+  plugins: ['react-native-worklets/plugin'],
+};
+```
+
+Screen sharing and backgrounds need a little more: [their guide](docs/SCREEN_SHARE_AND_BACKGROUNDS.md).
 
 ## Choose your integration level
 
@@ -46,15 +167,56 @@ import { ModernMediasfuGeneric } from 'mediasfu-reactnative';
 export default function App() {
   return (
     <ModernMediasfuGeneric
-      credentials={{ apiUserName: 'your-api-username', apiKey: 'your-api-key' }}
-      connectMediaSFU={true}
+      credentials={{ apiUserName: 'your-api-username', apiKey: 'your-64-character-api-key' }}
     />
   );
 }
 ```
 
-Use credentials only for fast local or private development. For MediaSFU Open,
+Use credentials only on your own device: they can be read out of an app. For MediaSFU Open,
 pass a device-reachable `localLink` instead.
+
+### The options you need first
+
+| You want to | Option |
+| --- | --- |
+| Try it on your own device | `credentials` |
+| Keep the key on your server | `createMediaSFURoom` and `joinMediaSFURoom`, both |
+| Skip the form: name and room come from your app | `noUIPreJoinOptions` with `autoProceedPreJoin` ([example](#skip-the-join-form)) |
+| Know why a room did not start | `onPreJoinError` |
+| Know when the call is over | `onRoomEnded` |
+| Show your own logo on the form | `imgSrc` |
+| Replace a button, a card or a window | `uiOverrides` |
+| Build every screen yourself | `returnUI={false}` with `useMediasfuHeadless()` |
+
+`ModernMediasfuGeneric` opens the Create / Join form. The classic rooms (`MediasfuGeneric`, `MediasfuConference` and so
+on) open a page that asks for an existing room's token, unless you pass `PrejoinPage={PreJoinPage}`.
+
+### Skip the join form
+
+Your app knows the person and the room. This joins at once and then shows the complete MediaSFU screen:
+
+```tsx
+import { ModernMediasfuGeneric } from 'mediasfu-reactnative';
+import { createMediaSFURoom, joinMediaSFURoom } from './room-proxy'; // see the next section
+
+export function Call({ roomName, userName, onDone }) {
+  return (
+    <ModernMediasfuGeneric
+      createMediaSFURoom={createMediaSFURoom}
+      joinMediaSFURoom={joinMediaSFURoom}
+      autoProceedPreJoin
+      noUIPreJoinOptions={{ action: 'join', meetingID: roomName, userName }}
+      onPreJoinError={(error) => console.warn(error.message)}
+      onRoomEnded={onDone}
+    />
+  );
+}
+```
+
+To create the room instead, pass
+`{ action: 'create', userName, duration: 60, capacity: 10, eventType: 'conference' }`. A `userName` has 2 to 10 letters or
+digits and starts with a letter.
 
 **MediaSFU Open is your own running media server.** You deploy and operate the
 MediaSFU Open server, then point `localLink` at its reachable HTTPS/LAN URL.
@@ -63,22 +225,15 @@ is the phone itself—not your development computer.
 
 ## Secure create/join proxy for production
 
-In a public app, pass syntactically valid **placeholder** credentials to satisfy
-the prejoin contract, then inject both room callbacks. The callbacks send only
-the room payload to your authenticated backend; they never forward the
-placeholder values. Your server substitutes the real MediaSFU credentials from
-private environment variables after it authorizes the user and requested role.
+In a public app, pass both room callbacks and no credentials. The callbacks send only the room payload to your
+authenticated backend. Your server adds the real MediaSFU credentials from its private environment variables after it
+authorizes the user and requested role.
 
 ```ts
 import type {
   CreateRoomOnMediaSFUType,
   JoinRoomOnMediaSFUType,
 } from 'mediasfu-reactnative';
-
-export const clientPlaceholderCredentials = {
-  apiUserName: 'client00',
-  apiKey: '0'.repeat(64),
-};
 
 type RoomResult = Awaited<ReturnType<CreateRoomOnMediaSFUType>>;
 
@@ -109,13 +264,12 @@ export const joinMediaSFURoom: JoinRoomOnMediaSFUType = ({ payload }) =>
 
 ```tsx
 <ModernMediasfuGeneric
-  credentials={clientPlaceholderCredentials}
   createMediaSFURoom={createMediaSFURoom}
   joinMediaSFURoom={joinMediaSFURoom}
 />
 ```
 
-The placeholder is not authentication. The backend must authenticate the app
+The backend must authenticate the app
 user, validate and allowlist the payload, enforce capacity/duration/role policy,
 rate-limit requests, call the MediaSFU room API with server-only credentials,
 and normalize its reply to `{ success, data }`. Inject **both** callbacks so no
@@ -135,6 +289,7 @@ Override only the pieces your product owns and keep the rest of the tested room:
 ```tsx
 import {
   MediasfuConference,
+  PreJoinPage,
   type MediasfuUICustomOverrides,
 } from 'mediasfu-reactnative';
 import BrandedMessages from './BrandedMessages';
@@ -146,7 +301,7 @@ const uiOverrides: MediasfuUICustomOverrides = {
 };
 
 export function BrandedRoom() {
-  return <MediasfuConference uiOverrides={uiOverrides} localLink={MEDIA_SERVER} />;
+  return <MediasfuConference PrejoinPage={PreJoinPage} uiOverrides={uiOverrides} localLink={MEDIA_SERVER} />;
 }
 ```
 
@@ -261,7 +416,7 @@ await stopSignAssistOnMediaSFU({ roomName: 'your-room-name', apiUserName, apiKey
   `SIGN_ASSIST_NOT_ENABLED`, `SIGN_ASSIST_UNAVAILABLE`, ...). With `false` the room opens without it.
 - A refused create keeps `error` as before and adds the server's `code` and the HTTP `status`.
 
-### Change who signs, choose the sign language, personal sign assist
+### Change who signs, choose the sign language
 
 These need `mediasfu-shared` 1.8.0 or later.
 
@@ -270,7 +425,6 @@ import {
   updateSignAssistSignersOnMediaSFU,
   updateSignAssistOutputLanguageOnMediaSFU,
   getSignAssistLanguagesOnMediaSFU,
-  requestPersonalSignAssistOnMediaSFU,
 } from 'mediasfu-reactnative';
 
 // While the room runs: whose signing is read from now on (a guest can be named before joining, by the exact name).
@@ -285,17 +439,7 @@ await updateSignAssistOutputLanguageOnMediaSFU({ roomName: 'your-room-name', out
 const langs = await getSignAssistLanguagesOnMediaSFU({ apiUserName, apiKey });
 const bsl = langs.success ? langs.data.find((l) => l.code === 'bfi') : undefined;
 const signAssist = bsl ? { avatar: true, signers: [], signLanguage: bsl.code } : true;
-
-// A participant, with their own room credential (the secret the SDK holds after create or join), no API key:
-const mine = await requestPersonalSignAssistOnMediaSFU({ roomName, secret, signForMe: true, captionMySigning: true });
-if (!mine.ok) console.log(mine.code, mine.message); // refusals resolve, they never throw
 ```
-
-"Sign for me" is an avatar only that participant sees; "Caption my signing" turns their signing into room captions. The
-room owner's sign credit pays, and members never get prices. On leave, send both as `false` so billing stops at once.
-The private avatar tile is read with `readSignAvatarView`, which needs a `fetch` that streams the reply. React Native's built-in `fetch` does not, so there it resolves `SIGN_ASSIST_BAD_REPLY`; "Caption my signing" works everywhere.
-
-Personal sign assist needs the MediaSFU server release that adds it; until then the requests are refused.
 
 ### Send fields this SDK does not type yet, and read the whole reply
 
@@ -373,6 +517,8 @@ export function HeadlessRoom() {
         localLink="https://media.example.test"
         connectMediaSFU={true}
         returnUI={false}
+        noUIPreJoinOptions={{ action: 'create', userName: 'host', duration: 60, capacity: 10, eventType: 'conference' }}
+        onPreJoinError={(error) => setNotice(error.message)}
         sourceParameters={room.sourceParameters}
         updateSourceParameters={room.updateSourceParameters}
         onMediaChanged={room.onMediaChanged}
@@ -463,7 +609,7 @@ level. Tapping the card mutes or unmutes the screen audio on that device only.
 
 | Platform | Hears screen audio | Can share screen audio |
 |---|---|---|
-| Android and iOS apps | Yes | Only through [your own capture](#screen-sharing-from-android-and-ios-with-your-own-capture) that supports audio |
+| Android and iOS apps | Yes | Only through [your own capture](#your-own-screen-capture) that supports audio |
 | Web build in Chrome, Edge, Opera or Brave on desktop | Yes | Yes, for a tab (and the whole screen on Windows and ChromeOS) |
 | Web build in Firefox, Safari or a mobile browser | Yes | No: the share is video only and no audio prompt is shown |
 

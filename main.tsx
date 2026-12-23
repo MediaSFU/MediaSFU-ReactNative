@@ -779,3 +779,6 @@ export {
 // mediasfu-shared/scripts/port-headless-hook-native.cjs — edit there, not here.
 export { default as useMediasfuHeadless } from './src/hooks/useMediasfuHeadless';
 export type { MediasfuHeadless, HeadlessControls, HeadlessModeration, HeadlessSession, HeadlessProduction } from './src/hooks/useMediasfuHeadless';
+
+// What `onPreJoinError` receives when a room could not be created or joined.
+export type { PreJoinError, OnPreJoinErrorType } from 'mediasfu-shared';

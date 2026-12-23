@@ -1,4 +1,9 @@
 /* eslint-disable no-catch-shadow */
+import {
+  hintHeadlessStart,
+  reportPreJoinError,
+  type OnPreJoinErrorType,
+} from 'mediasfu-shared';
 import React, { useState, useEffect, useRef } from 'react';
 import {
   View,
@@ -206,6 +211,12 @@ export interface PreJoinPageOptions {
   autoProceedPreJoin?: boolean;
 
   /**
+   * Called when a room could not be created or joined. Needed most with `returnUI={false}`, where no form shows the
+   * reason. Without it, the reason goes to the console.
+   */
+  onPreJoinError?: OnPreJoinErrorType;
+
+  /**
    * Function to create a room on MediaSFU.
    */
   createMediaSFURoom?: CreateRoomOnMediaSFUType;
@@ -306,6 +317,7 @@ const PreJoinPage: React.FC<PreJoinPageOptions> = ({
   returnUI = false,
   noUIPreJoinOptions,
   autoProceedPreJoin,
+  onPreJoinError,
   createMediaSFURoom = createRoomOnMediaSFU,
   joinMediaSFURoom = joinRoomOnMediaSFU,
 }) => {
@@ -316,9 +328,23 @@ const PreJoinPage: React.FC<PreJoinPageOptions> = ({
   const [eventType, setEventType] = useState<string>('');
   const [capacity, setCapacity] = useState<string>('');
   const [eventID, setEventID] = useState<string>('');
-  const [error, setError] = useState<string>('');
+  const [error, setErrorText] = useState<string>('');
   const pending = useRef(false);
+  const attempt = useRef<'create' | 'join' | 'start'>('start');
+
+  // One place for every failure: the form is usable again, and an app without the form is told.
+  const setError = (message: string) => {
+    if (message) {
+      pending.current = false;
+      reportPreJoinError(
+        { action: attempt.current, message: message.trim() },
+        { returnUI, onPreJoinError },
+      );
+    }
+    setErrorText(message);
+  };
   const lastAutoProceedKey = useRef<string | null>(null);
+  const [localReady, setLocalReady] = useState(false);
 
   const localConnected = useRef(false);
   const localData = useRef<ResponseLocalConnectionData | undefined>(undefined);
@@ -373,6 +399,7 @@ const PreJoinPage: React.FC<PreJoinPageOptions> = ({
       return;
     }
     pending.current = true;
+    attempt.current = 'create';
     setError('');
     let payload = {} as CreateMediaSFURoomOptions;
     if (providedPayload) {
@@ -411,6 +438,12 @@ const PreJoinPage: React.FC<PreJoinPageOptions> = ({
       return;
     }
 
+    // The server at `localLink` was never reached: say so, or the loading screen stays for ever.
+    if (localLink.length > 0 && !initSocket.current) {
+      setError(`Unable to create room. There is no connection to ${localLink}.`);
+      return;
+    }
+
     updateIsLoadingModalVisible(true);
 
     if (localLink.length > 0) {
@@ -423,11 +456,9 @@ const PreJoinPage: React.FC<PreJoinPageOptions> = ({
         Math.floor(10 + Math.random() * 99).toString();
       eventID = 'm' + eventID;
       const eventRoomParams = localData.current?.meetingRoomParams_;
-      eventRoomParams!.type = eventType as
-        | 'chat'
-        | 'broadcast'
-        | 'webinar'
-        | 'conference';
+      if (eventRoomParams && payload.eventType) {
+        eventRoomParams.type = payload.eventType;
+      }
 
       const createData: CreateLocalRoomParameters = {
         eventID: eventID,
@@ -649,6 +680,7 @@ const PreJoinPage: React.FC<PreJoinPageOptions> = ({
       return;
     }
     pending.current = true;
+    attempt.current = 'join';
     setError('');
     let payload = {} as JoinMediaSFURoomOptions;
     if (providedPayload) {
@@ -685,6 +717,10 @@ const PreJoinPage: React.FC<PreJoinPageOptions> = ({
     }
 
     if (localLink.length > 0 && !localLink.includes('mediasfu.com')) {
+      if (!initSocket.current) {
+        setError(`Unable to join room. There is no connection to ${localLink}.`);
+        return;
+      }
       const joinData: JoinLocalEventRoomParameters = {
         eventID: payload.meetingID,
         userName: payload.userName,
@@ -701,12 +737,25 @@ const PreJoinPage: React.FC<PreJoinPageOptions> = ({
 
     updateIsLoadingModalVisible(true);
 
-    const response = await joinMediaSFURoom({
-      payload,
-      apiUserName: credentials.apiUserName,
-      apiKey: credentials.apiKey,
-      localLink: localLink,
-    });
+    // Your own join function may throw: without this the loading screen would stay for ever.
+    let response: Awaited<ReturnType<typeof joinMediaSFURoom>>;
+    try {
+      response = await joinMediaSFURoom({
+        payload,
+        apiUserName: credentials.apiUserName,
+        apiKey: credentials.apiKey,
+        localLink: localLink,
+      });
+    } catch (caughtError) {
+      updateIsLoadingModalVisible(false);
+      setError(
+        formatRequestError(
+          'Unable to join room',
+          caughtError instanceof Error ? caughtError.message : String(caughtError),
+        ),
+      );
+      return;
+    }
     if (response.success && response.data && 'roomName' in response.data) {
       await checkLimitsAndMakeRequest({
         apiUserName: response.data.roomName,
@@ -876,8 +925,10 @@ const PreJoinPage: React.FC<PreJoinPageOptions> = ({
             localData.current = response!.data;
             initSocket.current = response!.socket;
             localConnected.current = true;
+            setLocalReady(true);
           })
           .catch((error) => {
+            if (!returnUI) setError(`Unable to connect to ${localLink}. ${error}`);
             showAlert?.({
               message: `Unable to connect to ${localLink}. ${error}`,
               type: 'danger',
@@ -917,9 +968,9 @@ const PreJoinPage: React.FC<PreJoinPageOptions> = ({
         ? caughtError.message
         : 'Unable to proceed with the room request.';
 
-      if (returnUI) {
-        setError(message);
-      } else {
+      updateIsLoadingModalVisible(false);
+      setError(message);
+      if (!returnUI) {
         showAlert?.({
           message,
           type: 'danger',
@@ -927,7 +978,11 @@ const PreJoinPage: React.FC<PreJoinPageOptions> = ({
         });
       }
     });
-  }, [autoProceedKey, localLink, noUIPreJoinOptions, returnUI, showAlert]);
+  }, [autoProceedKey, localLink, localReady, noUIPreJoinOptions, returnUI, showAlert]);
+
+  useEffect(() => {
+    if (!returnUI && !noUIPreJoinOptions) hintHeadlessStart();
+  }, []);
 
   const handleToggleMode = () => {
     setIsCreateMode(!isCreateMode);
