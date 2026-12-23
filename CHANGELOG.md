@@ -4,6 +4,8 @@
 
 - **You are told why a room did not start.** The new option `onPreJoinError` says what went wrong when a room could not be created or joined. Before, an app without our form got no message at all. Without a listener, the reason goes to the console.
 - **You are told when the call is over.** The new option `onRoomEnded` runs once when this person is out of the room: they left, were removed, or the room ended.
+- **The end is the end.** Without our screens and with a room to create, a new room used to start as soon as the last one ended, and it was billed. Now nothing starts by itself. To start again, render the room again (with a new `key`). An app that joins a room and does not use `onRoomEnded` comes back in, as before. The same holds for `autoProceedPreJoin`: after the call, the form waits.
+- **No message about a lost connection when you leave.** An app with `onRoomEnded` says goodbye itself, so "You have been disconnected from the session." now shows only when the connection is really lost.
 - **No endless loading screen** when your own join function throws, or when the server at `localLink` is not reached.
 - **`localLink` with `noUIPreJoinOptions` starts by itself** once your server is connected, and creates the room type you asked for.
 - **Clear hints while you build.** The console now says when the API key is missing or still a placeholder, when a room without our form was given nothing to start, and when the first page does not match the options.
