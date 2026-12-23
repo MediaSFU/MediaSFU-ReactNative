@@ -3,8 +3,9 @@
  * mediasfu-shared. Spec: DSFU2/docs/sdk-parity/README.md §14.
  *
  * react-native-webrtc implements RTCPeerConnection.setConfiguration but not getConfiguration, which mediasoup-client's
- * updateIceServers reads first. On a real device the relay restart is therefore skipped and only the blocked-network
- * message is shown; 'always' mode still works because the relay goes into the RTCPeerConnection constructor.
+ * updateIceServers reads first, so ICE servers cannot change on a live transport. On a device (handler ReactNative106)
+ * 'fallback' therefore puts the offered relay into the RTCPeerConnection constructor, as 'always' does, and never asks
+ * the server for a relay restart (mediasfu-shared 1.6.1). ICE still prefers direct pairs.
  */
 import { EventEmitter } from 'events';
 import { signalNewConsumerTransport } from '../src/consumers/signalNewConsumerTransport';
@@ -37,13 +38,14 @@ function mediaSocket(answer: any) {
 }
 const setState = (t: any, s: string) => { t.connectionState = s; t.emit('connectionstatechange', s); };
 
-async function consume(answer: any, pc?: any) {
+async function consume(answer: any, pc?: any, handlerName?: string) {
   const created: any[] = [];
   const transport = fakeTransport('recv-1', pc);
+  if (handlerName) { transport.handler = { ...(transport.handler || {}), name: handlerName }; }
   const nsock = mediaSocket(answer);
   const alerts: any[] = [];
   const parameters: any = {
-    device: { createRecvTransport: (options: any) => { created.push(options); return transport; } },
+    device: { handlerName, createRecvTransport: (options: any) => { created.push(options); return transport; } },
     consumingTransports: [], lock_screen: false, updateConsumingTransports() {},
     connectRecvTransport: async () => {}, reorderStreams: async () => {}, showAlert: (a: any) => alerts.push(a),
   };
@@ -52,14 +54,15 @@ async function consume(answer: any, pc?: any) {
   await flush();
   return { created, transport, nsock, alerts };
 }
-async function send(answer: any, pc?: any) {
+async function send(answer: any, pc?: any, handlerName?: string) {
   const created: any[] = [];
   const transport = fakeTransport('send-1', pc);
+  if (handlerName) { transport.handler = { ...(transport.handler || {}), name: handlerName }; }
   const socket = mediaSocket(answer);
   const alerts: any[] = [];
   const parameters: any = {
     islevel: '1', member: 'm', socket,
-    device: { loaded: true, createSendTransport: (options: any) => { created.push(options); return transport; } },
+    device: { loaded: true, handlerName, createSendTransport: (options: any) => { created.push(options); return transport; } },
     transportCreated: false, producerTransport: null,
     updateProducerTransport(t: any) { parameters.producerTransport = t; },
     updateTransportCreated(v: boolean) { parameters.transportCreated = v; },
@@ -114,6 +117,39 @@ describe('TURN relay fallback', () => {
     jest.advanceTimersByTime(30000);
     await flush();
     expect(run.socket.relayRestarts).toEqual([]);
+    expect(run.alerts).toHaveLength(0);
+  });
+
+  it('on a React Native device, fallback mode passes the relay at creation and never asks for a restart', async () => {
+    jest.useFakeTimers();
+    for (const run of [consume, send]) {
+      const r: any = await run({ params, iceServers: servers, iceRelayMode: 'fallback', iceRelayAfterMs: 8000 }, nativePeerConnection(), 'ReactNative106');
+      expect(r.created[0].iceServers).toEqual(servers);
+      const sock = r.nsock || r.socket;
+      setState(r.transport, 'connecting');
+      jest.advanceTimersByTime(8000);
+      await flush();
+      jest.advanceTimersByTime(12000);
+      await flush();
+      expect(sock.relayRestarts).toEqual([]);
+      expect(r.transport.updateIceServers).not.toHaveBeenCalled();
+      expect(sock.reports.map((x: any) => x.phase)).toEqual(['blocked']);
+    }
+  });
+
+  it('on a React Native device, a connection over the relay is reported', async () => {
+    jest.useFakeTimers();
+    const run = await consume({ params, iceServers: servers, iceRelayMode: 'fallback' }, nativePeerConnection(), 'ReactNative106');
+    run.transport.getStats = async () => new Map<string, any>([
+      ['P', { id: 'P', type: 'candidate-pair', state: 'succeeded', nominated: true, localCandidateId: 'L' }],
+      ['L', { id: 'L', type: 'local-candidate', candidateType: 'relay', protocol: 'udp', relayProtocol: 'tls' }],
+    ]);
+    setState(run.transport, 'connecting');
+    jest.advanceTimersByTime(2000);
+    setState(run.transport, 'connected');
+    await flush();
+    expect(run.nsock.relayRestarts).toEqual([]);
+    expect(run.nsock.reports.map((r: any) => [r.phase, r.candidateType, r.relayProtocol])).toEqual([['connected', 'relay', 'tls']]);
     expect(run.alerts).toHaveLength(0);
   });
 

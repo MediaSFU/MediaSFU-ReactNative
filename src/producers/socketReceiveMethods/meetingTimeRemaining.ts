@@ -5,6 +5,8 @@ export interface MeetingTimeRemainingOptions {
   timeRemaining: number;
   showAlert?: ShowAlert;
   eventType: EventType;
+  /** Why the server ends the room early: `"mediless-occupied"` (nobody shares audio or video). Absent on older servers. */
+  reason?: string;
 }
 
 // Export the type definition for the function
@@ -17,6 +19,7 @@ export type MeetingTimeRemainingType = (options: MeetingTimeRemainingOptions) =>
  * @param {number} options.timeRemaining - The remaining time in milliseconds.
  * @param {Function} options.showAlert - The function to show an alert message.
  * @param {EventType} options.eventType - The type of the event.
+ * @param {string} [options.reason] - `"mediless-occupied"`: shows "This room ends in 5:00 unless someone shares audio or video." in every event type, chat included.
  * @returns {Promise<void>} A promise that resolves when the operation is complete.
  *
  * @example
@@ -35,11 +38,12 @@ export type MeetingTimeRemainingType = (options: MeetingTimeRemainingOptions) =>
 
 export const meetingTimeRemaining = async ({
   timeRemaining,
-  showAlert, eventType,
+  showAlert, eventType, reason,
 }: MeetingTimeRemainingOptions): Promise<void> => {
   return sharedMeetingTimeRemaining({
     timeRemaining,
     showAlert,
     eventType,
+    reason,
   });
 };

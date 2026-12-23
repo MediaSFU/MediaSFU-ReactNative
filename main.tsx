@@ -311,6 +311,60 @@ export * from './src/methods/utils/SoundPlayer';
 // new utils
 export * from './src/methods/utils/joinRoomOnMediaSFU';
 export * from './src/methods/utils/createRoomOnMediaSFU';
+// Sign assist on MediaSFU Cloud rooms (mediasfu-shared): signAssist on create, then read or stop the assistant.
+export { getSignAssistOnMediaSFU, stopSignAssistOnMediaSFU, resolveSignAssistApi } from 'mediasfu-shared';
+// Change who signs or the output language while the room runs, and list the sign languages a create can ask for (mediasfu-shared 1.8.0+).
+export {
+  updateSignAssistSignersOnMediaSFU,
+  updateSignAssistOutputLanguageOnMediaSFU,
+  SIGN_ASSIST_SIGNER_RE,
+  SIGN_ASSIST_MAX_SIGNERS,
+  getSignAssistLanguagesOnMediaSFU,
+  resolveSignAssistLanguagesApi,
+} from 'mediasfu-shared';
+// Personal sign assist: a participant turns on "Sign for me" and "Caption my signing" with their own room credential.
+export {
+  requestPersonalSignAssistOnMediaSFU,
+  getPersonalSignAssistOnMediaSFU,
+  resolvePersonalSignAssistApi,
+  readPersonalSignAssistAnswer,
+  readSignAvatarView,
+  createSignAvatarFrameParser,
+} from 'mediasfu-shared';
+// Extras in, raw out: send server fields this SDK does not type yet, and read the whole reply.
+export { buildMediaSFURequestBody, readMediaSFUReply, readMediaSFURefusal, MEDIASFU_PROTECTED_REQUEST_KEYS } from 'mediasfu-shared';
+export type { MediaSFURequestExtra, MediaSFUReply, MediaSFUReplyRead } from 'mediasfu-shared';
+export type {
+  SignAssistRequest,
+  SignAssistOptions,
+  SignAssistRefusalCode,
+  SignAssistCreateState,
+  SignAssistCreateResult,
+  SignAssistCaptionStream,
+  SignAssistStatus,
+  SignAssistOnMediaSFUOptions,
+  SignAssistOnMediaSFUResult,
+  SignAssistOnMediaSFUType,
+  SignAssistLanguage,
+  SignAssistLanguageFields,
+  UpdateSignAssistSignersOptions,
+  UpdateSignAssistSignersType,
+  UpdateSignAssistOutputLanguageOptions,
+  UpdateSignAssistOutputLanguageType,
+  SignAssistLanguagesOptions,
+  SignAssistLanguagesResult,
+  GetSignAssistLanguagesType,
+  PersonalSignAssistLink,
+  PersonalSignAssistState,
+  PersonalSignAssistRoom,
+  PersonalSignAssistResult,
+  PersonalSignAssistOptions,
+  RequestPersonalSignAssistOptions,
+  RequestPersonalSignAssistType,
+  GetPersonalSignAssistType,
+  ReadSignAvatarViewOptions,
+  ReadSignAvatarViewResult,
+} from 'mediasfu-shared';
 export * from './src/methods/utils/checkLimitsAndMakeRequest';
 export * from './src/methods/utils/createResponseJoinRoom';
 // Participant rejoin: "You joined from another tab or device." + credential reuse after a restart.
