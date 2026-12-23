@@ -10,7 +10,7 @@
 - **Explanations in your editor.** Every option of the rooms now has one.
 - **Every create is its own room.** Two hosts with the same name who start a room in the same minute no longer land in one room. When the connection drops before the answer arrives, trying again gives you the room that was already made, not a second one. For retries of your own, `createRoomOnMediaSFU` takes an optional `idempotencyKey`: the same key returns the same room for 24 hours.
 - **React Native 0.87, 0.88 and 0.89.** 0.82 to 0.86 stay as they were.
-- **An install that starts.** The README's line names the version of `mediasoup-client` React Native can read. Without it, a new app stopped at "Export namespace should be first transformed".
+- **An install that starts.** npm now takes a version of `mediasoup-client` that React Native can read. Before, a new app stopped at "Export namespace should be first transformed". If your `package.json` asks for 3.28 or newer, change it to `~3.27.2`.
 - **A shorter install.** A phone app no longer has to install `react-dom` or any web package.
 - Requires `mediasfu-shared` 1.9.0.
 

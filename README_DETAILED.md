@@ -1,6 +1,6 @@
 # MediaSFU React Native SDK · [mediasfu-reactnative on npm](https://www.npmjs.com/package/mediasfu-reactnative)
 
-**mediasfu-reactnative** is the React Native WebRTC SDK for video conferencing, webinars, live streaming, broadcast, screen sharing, whiteboard, chat, recording, live subtitles, translation, and AI agent rooms on iOS and Android — powered by MediaSFU Cloud or your self-hosted MediaSFU Open server. Install with `npm install mediasfu-reactnative`.
+**mediasfu-reactnative** is the React Native WebRTC SDK for video conferencing, webinars, live streaming, broadcast, screen sharing, whiteboard, chat, recording, live subtitles, translation, and AI agent rooms on iOS and Android — powered by MediaSFU Cloud or your self-hosted MediaSFU Open server. [Install it](./README.md#install) with one line.
 
 ---
 
@@ -53,11 +53,7 @@ Use this package when you want one of these paths:
 
 ## Start Here
 
-**1. Install**
-
-```bash
-npm install mediasfu-reactnative
-```
+**1. Install** the package together with the parts that hold native code: copy the line from [README.md](./README.md#install).
 
 **2. Import & Render**
 
@@ -825,9 +821,7 @@ Get your first MediaSFU app running in just a few minutes.
 
 ### Step 1: Install the Package
 
-```bash
-npm install mediasfu-reactnative
-```
+Copy the install line from [README.md](./README.md#install).
 
 ### Step 2: Import and Use
 
