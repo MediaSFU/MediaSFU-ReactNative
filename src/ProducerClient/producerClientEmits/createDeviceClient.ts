@@ -34,7 +34,7 @@ export const createDeviceClient = async ({
       );
     }
 
-    const mediasoupClient = require('mediasoup-client') as typeof import('mediasoup-client');
+    const mediasoupClient = require('mediasoup-client') as { Device: new () => Device };
     const device = new mediasoupClient.Device();
 
     rtpCapabilities.headerExtensions = rtpCapabilities.headerExtensions?.filter(

@@ -613,19 +613,20 @@ Instructions on how to install the module using npm for a standard React Native 
 
 ### 1. Add the Package to Your Project
 
-Needs React Native 0.82 to 0.86. React Native links native code only for packages that your own `package.json` names, so
+Works with React Native 0.82 to 0.89. React Native links native code only for packages that your own `package.json` names, so
 install them together with the SDK:
 
 ```bash
-npm install mediasfu-reactnative \
+npm install mediasfu-reactnative mediasoup-client@~3.27.2 \
   react-native-webrtc@^124.0.8 react-native-permissions@^5.0.2 react-native-sound@^0.11.2 \
   @react-native-async-storage/async-storage@^2.2.0 @react-native-clipboard/clipboard@^1.14.3 \
   @react-native-picker/picker@^2.7.5 react-native-image-picker@^7.1.0 react-native-vector-icons@^10.2.0 \
   react-native-safe-area-context@^5.7.0 react-native-gesture-handler@^2.32.0 \
-  react-native-reanimated@~4.5.3 react-native-worklets@~0.11.3
+  react-native-reanimated react-native-worklets
 ```
 
-Keep the versions as written: newer ones of the last two need React Native 0.87. The Android and iPhone settings are in
+Keep the versions as written. React Native can't read `mediasoup-client` 3.28 and newer. In an app with React Native 0.82 to
+0.86, end the line with `react-native-reanimated@~4.5.3 react-native-worklets@~0.11.3` instead. The Android and iPhone settings are in
 [README.md](./README.md#install).
 
 ### 2.1 Obtain an API Key (If Required) 
