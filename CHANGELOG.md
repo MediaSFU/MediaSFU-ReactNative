@@ -8,6 +8,8 @@
 - **`localLink` with `noUIPreJoinOptions` starts by itself** once your server is connected, and creates the room type you asked for.
 - **Clear hints while you build.** The console now says when the API key is missing or still a placeholder, when a room without our form was given nothing to start, and when the first page does not match the options.
 - **Explanations in your editor.** Every option of the rooms now has one.
+- **Every create is its own room.** Two hosts with the same name who start a room in the same minute no longer land in one room. When the connection drops before the answer arrives, trying again gives you the room that was already made, not a second one. For retries of your own, `createRoomOnMediaSFU` takes an optional `idempotencyKey`: the same key returns the same room for 24 hours.
+- **A shorter install.** A phone app no longer has to install `react-dom` or any web package, and npm no longer picks a version of `react-native-reanimated` that needs a newer React Native.
 - Requires `mediasfu-shared` 1.9.0.
 
 ## 2.11.0 — 2026-12-11

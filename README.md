@@ -67,7 +67,8 @@ await stopSignAssistOnMediaSFU({ roomName, ...account });
 `signers` are the user names whose signing is read. For BSL, use `signLanguage: 'bfi'` with `signers: []`: the avatar signs
 what is said.
 
-In meetings from $0.06 a minute, on any paid plan. We turn it on for your account when you ask.
+In meetings from $0.06 a minute for the avatar alone. This example, with one person signing, the avatar and the voice, is
+$0.25 a minute. On any paid plan, and we turn it on for your account when you ask. [All prices](https://mediasfu.com/docs/usage/sign-assist-pricing/)
 
 **[See it](https://mediasfu.com/sign-language)** · **[API](https://mediasfu.com/sign-language-api)** · **[Guide](https://mediasfu.com/docs/usage/sign-assist/)** · **[Request access](https://mediasfu.com/support)**
 
@@ -84,7 +85,7 @@ React Native links native code only for packages that your own `package.json` na
 SDK:
 
 ```bash
-npm install mediasfu-reactnative react-dom@19.2.3 \
+npm install mediasfu-reactnative \
   react-native-webrtc@^124.0.8 react-native-permissions@^5.0.2 react-native-sound@^0.11.2 \
   @react-native-async-storage/async-storage@^2.2.0 @react-native-clipboard/clipboard@^1.14.3 \
   @react-native-picker/picker@^2.7.5 react-native-image-picker@^7.1.0 react-native-vector-icons@^10.2.0 \

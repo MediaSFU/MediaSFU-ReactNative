@@ -613,127 +613,20 @@ Instructions on how to install the module using npm for a standard React Native 
 
 ### 1. Add the Package to Your Project
 
-```bash
-npm install mediasfu-reactnative
-```
-
-### **1.1 Important Installation Notes for React Native**
-
-#### 🚫 **Avoid Using `--force` or `--legacy-peer-deps`**
-
-Using these flags can override important dependency checks, potentially causing **unstable builds** or **unexpected behavior**.
-
-- **Why Avoid Them?**  
-  They bypass compatibility checks, which can introduce **bugs** or **conflicts** within your project.
-
----
-
-#### ⚙️ **Use Package Overrides (Recommended)**  
-If you encounter **peer dependency conflicts**, use the `overrides` field in your `package.json` instead of forcing installations.
-
-##### ✅ **Example of Safe Overrides:**
-
-```json
-{
-  "overrides": {
-    "some-package": {
-      "dependency-name": "^1.2.3"
-    }
-  }
-}
-```
-
-- **Why This Works:**  
-  Overrides let you resolve conflicts **safely** without compromising the integrity of your project.
-
----
-
-#### 🚩 **If You Absolutely Need to Use `--force` or `--legacy-peer-deps`**
-
-- Some peer dependencies **might be skipped**.  
-- You’ll need to **manually install** them to avoid runtime errors.
-
-##### 🔑 **Install the Required Peer Dependencies:**
+Needs React Native 0.82 to 0.86. React Native links native code only for packages that your own `package.json` names, so
+install them together with the SDK:
 
 ```bash
-npm install \
-"@react-native-async-storage/async-storage@^1.23.1" \
-"@react-native-clipboard/clipboard@^1.14.3" \
-"@react-native-community/slider@^5.2.0" \
-"@react-native-picker/picker@^2.7.5" \
-"@react-navigation/native@^6.1.18" \
-"@react-navigation/native-stack@^6.11.0" \
-"mediasoup-client@^3.20.0" \
-"react@^19.1.0" \
-"react-color@^2.19.3" \
-"react-native@~0.86.3" \
-"react-dom@19.2.3" \
-"react-native-gesture-handler@^2.32.0" \
-"react-native-permissions@^5.0.2" \
-"react-native-picker-select@^9.0.0" \
-"react-native-reanimated@~4.5.3" \
-"react-native-worklets@~0.11.3" \
-"react-native-image-picker@^7.1.0" \
-"react-native-safe-area-context@^5.7.0" \
-"react-native-screens@^4.26.0" \
-"react-native-sound@^0.11.2" \
-"react-native-status-bar-height@^2.6.0" \
-"react-native-vector-icons@^10.2.0" \
-"react-native-video@^6.7.0" \
-"react-native-webrtc@^124.0.8" \
-"react-native-webrtc-web-shim@^1.0.7" \
-"reanimated-color-picker@^4.2.0" \
-"socket.io-client@^4.8.0"
+npm install mediasfu-reactnative \
+  react-native-webrtc@^124.0.8 react-native-permissions@^5.0.2 react-native-sound@^0.11.2 \
+  @react-native-async-storage/async-storage@^2.2.0 @react-native-clipboard/clipboard@^1.14.3 \
+  @react-native-picker/picker@^2.7.5 react-native-image-picker@^7.1.0 react-native-vector-icons@^10.2.0 \
+  react-native-safe-area-context@^5.7.0 react-native-gesture-handler@^2.32.0 \
+  react-native-reanimated@~4.5.3 react-native-worklets@~0.11.3
 ```
 
-- **Why This Is Important:**  
-  These peer dependencies are critical for `mediasfu-reactnative` to function correctly within React Native.
-
----
-
-#### 🔍 **How to Check for Peer Dependencies**
-
-1. **Open your `package.json`.**
-2. Look for the `peerDependencies` section:
-   ```json
-   "peerDependencies": {
-     "@react-native-async-storage/async-storage": "^1.23.1",
-     "@react-native-clipboard/clipboard": "^1.14.3",
-     "@react-native-community/slider": ">=5.2.0 <6.0.0",
-     "@react-native-picker/picker": "^2.7.5",
-     "@react-navigation/native": "^6.1.18",
-     "@react-navigation/native-stack": "^6.11.0",
-     "mediasoup-client": "^3.20.0",
-     "react": ">=19.1.0 <20.0.0",
-     "react-color": "^2.19.3",
-     "react-native": ">=0.82.0 <0.87.0",
-     "react-native-gesture-handler": ">=2.32.0 <3.0.0",
-     "react-native-permissions": "^5.0.2",
-     "react-native-picker-select": "^9.0.0",
-     "react-native-reanimated": ">=4.5.3 <5.0.0",
-     "react-native-safe-area-context": ">=5.7.0 <6.0.0",
-     "react-native-screens": ">=4.26.0 <5.0.0",
-     "react-native-sound": "^0.11.2",
-     "react-native-status-bar-height": "^2.6.0",
-     "react-native-vector-icons": "^10.2.0",
-     "react-native-video": "^6.7.0",
-     "react-native-webrtc": "^124.0.8",
-     "react-native-webrtc-web-shim": "^1.0.7",
-     "reanimated-color-picker": "^4.2.0",
-     "socket.io-client": "^4.8.0"
-   }
-   ```
-
-3. **Ensure all are installed.** If not, run the install command above.
-
----
-
-#### ✅ **Final Recommendations**
-
-- Always try to resolve conflicts using **overrides** first.
-- Only use `--force` or `--legacy-peer-deps` as a **last resort**.
-
----
+Keep the versions as written: newer ones of the last two need React Native 0.87. The Android and iPhone settings are in
+[README.md](./README.md#install).
 
 ### 2.1 Obtain an API Key (If Required) 
    You can get your API key by signing up or logging into your account at [mediasfu.com](https://www.mediasfu.com/).
