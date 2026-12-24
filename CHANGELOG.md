@@ -8,6 +8,7 @@
 - **`useMediasfuRoom` for your own screens:** the people, their video, the controls and the error in one hook, with nothing to connect.
 - **A failed join is reported as one.** When the media server refuses or can't be reached, `onPreJoinError` now runs, with the server's code and status when it sent them, and `onRoomEnded` does not. This holds for all the rooms: Generic, Conference, Webinar, Broadcast and Chat.
 - **Leaving the screen leaves the call.** When your app takes `MediasfuRoom`, or the `engine` of `useMediasfuRoom`, off the screen, the microphone, the camera and the connection stop. `ModernMediasfuGeneric` and `MediasfuGeneric` do it with the new option `leaveOnUnmount`.
+- **A new React Native 0.89 app builds for Android with the install line.** `react-native-image-picker` 7 stopped the build there ("compile against version 36"). The line now installs version 8; version 7 still works in the apps that have it.
 - **Draw the Create / Join form yourself:** `PreJoinPage` takes `renderForm` and `prefill`; the requests stay its own.
 - **You are told why a room did not start.** The new option `onPreJoinError` says what went wrong when a room could not be created or joined. Before, an app without our form got no message at all. Without a listener, the reason goes to the console.
 - **You are told when the call is over.** The new option `onRoomEnded` runs once when this person is out of the room: they left, were removed, or the room ended.

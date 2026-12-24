@@ -88,7 +88,7 @@ SDK:
 npm install mediasfu-reactnative mediasoup-client@~3.27.2 \
   react-native-webrtc@^124.0.8 react-native-permissions@^5.0.2 react-native-sound@^0.11.2 \
   @react-native-async-storage/async-storage@^2.2.0 @react-native-clipboard/clipboard@^1.14.3 \
-  @react-native-picker/picker@^2.7.5 react-native-image-picker@^7.1.0 react-native-vector-icons@^10.2.0 \
+  @react-native-picker/picker@^2.7.5 react-native-image-picker@^8.3.1 react-native-vector-icons@^10.2.0 \
   react-native-safe-area-context@^5.7.0 react-native-gesture-handler@^2.32.0 \
   react-native-reanimated react-native-worklets
 ```
