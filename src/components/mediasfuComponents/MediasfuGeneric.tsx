@@ -934,7 +934,7 @@ const MediasfuGeneric: React.FC<MediasfuGenericOptions> = ({
     } catch (error) {
       // Handle and log errors during the joinRoom process
       console.log('error', error);
-      if (failJoin((error as Error | undefined)?.message)) return null;
+      if (failJoin((error as { reason?: string } | undefined)?.reason || (error as Error | undefined)?.message)) return null;
       throw new Error(
         'Failed to join the room. Please check your connection and try again.',
       );
