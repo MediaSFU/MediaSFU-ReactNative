@@ -11,7 +11,7 @@ import { getOverlayPosition } from '../../methods/utils/getOverlayPosition';
 import { controlMedia } from '../../consumers/controlMedia';
 import type { AudioCardOptions } from '../../components/displayComponents/AudioCard';
 import { getModernColors, modernShadow, resolveIsDarkMode } from '../core/modernTheme';
-import { paint } from '../core/roomColors';
+import { paint, speakingColor } from '../core/roomColors';
 import { useRoomLook } from '../core/roomLook';
 import { ModernMiniCard } from './ModernMiniCard';
 import { RoomCardFoot, useSpeaking } from './RoomCardParts';
@@ -36,7 +36,7 @@ const RoomAudioCard: React.FC<ModernAudioCardOptions & { dark: boolean }> = ({ d
   const defaultContent = props.customAudioCard ? props.customAudioCard({ ...props, barColor: colors.accent, textColor: colors.text, backgroundColor: colors.mediaTile }) : (
     <View style={styles.contentShell} onLayout={({ nativeEvent }) => setSize({ width: nativeEvent.layout.width, height: nativeEvent.layout.height })}>
       {heard.speaking ? (
-        <View pointerEvents="none" style={[styles.speakingHalo, { width: avatar + 18, height: avatar + 18, borderRadius: avatar, borderColor: colors.accent, borderWidth: 2 }]} />
+        <View pointerEvents="none" style={[styles.speakingHalo, { width: avatar + 18, height: avatar + 18, borderRadius: avatar, borderColor: speakingColor(dark), borderWidth: 2 }]} />
       ) : null}
       <View style={{ width: avatar, height: avatar }}>
         <ModernMiniCard initials={initials} name={label} imageSource={imageSource} imageStyle={imageStyle} fontSize={Math.round(avatar * 0.34)} isDarkMode={dark} size={avatar} />
@@ -46,7 +46,7 @@ const RoomAudioCard: React.FC<ModernAudioCardOptions & { dark: boolean }> = ({ d
     </View>
   );
   const defaultContainer = (
-    <View style={[styles.card, { borderRadius: 16, backgroundColor: colors.mediaTileAlt, borderColor: heard.speaking ? colors.accent : colors.border }, style]}>
+    <View style={[styles.card, { borderRadius: 16, backgroundColor: colors.mediaTileAlt, borderColor: heard.speaking ? speakingColor(dark) : colors.border }, style]}>
       {renderContent ? renderContent({ defaultContent, dimensions: size }) : defaultContent}
     </View>
   );

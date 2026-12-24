@@ -1,4 +1,10 @@
 jest.mock('react-native-picker-select', () => () => null);
+jest.mock('../src/methods/utils/webrtc/webrtc', () => ({ RTCView: () => null, registerGlobals: () => undefined, mediaDevices: {}, MediaStream: class {}, MediaStreamTrack: class {} }));
+// The card inside ours has a wave that never stops moving, and a test page that would never end. Only the frame counts here.
+jest.mock('../src/components/displayComponents/VideoCard', () => ({
+  __esModule: true,
+  default: ({ customStyle }: any) => { const { View } = jest.requireActual('react-native'); return <View style={customStyle} />; },
+}));
 const mockStore = new Map<string, string>();
 jest.mock('@react-native-async-storage/async-storage', () => ({
   __esModule: true,
@@ -32,7 +38,10 @@ import { act, create } from 'react-test-renderer';
 import { resetDeveloperHints } from 'mediasfu-shared';
 import { modernDarkColors, modernLightColors } from '../src/components_modern/core/modernTheme';
 import { getModalBodyTheme } from '../src/components_modern/core/modalBodyTheme';
-import { applyRoomColors, paint, paintStyles, releaseRoomColors } from '../src/components_modern/core/roomColors';
+import { applyRoomColors, contrast, paint, paintStyles, releaseRoomColors, speakingColor } from '../src/components_modern/core/roomColors';
+import { RoomLookContext } from '../src/components_modern/core/roomLook';
+import { ModernAudioCard } from '../src/components_modern/display_components/ModernAudioCard';
+import { ModernVideoCard } from '../src/components_modern/display_components/ModernVideoCard';
 import { MediasfuRoom } from '../src/components_modern/mediasfu_components/MediasfuRoom';
 import {
   ROOM_PARTS, ROOM_PRESETS, checkRoomConfig, checkRoomServer, roomServerFunctions, withoutHidden,
@@ -245,6 +254,41 @@ describe('config', () => {
     // White text sits on some fixed buttons: there the light accent is taken darker.
     expect(paint('#7c3aed')).not.toBe('#facc15');
     applyRoomColors();
+  });
+
+  describe('the frame around the person who speaks', () => {
+    afterEach(() => applyRoomColors());
+    const near: Array<[string, boolean, string, string]> = [['dark', true, '#0a1c24', '#06121a'], ['light', false, '#fff3e0', '#fffaf3']];
+
+    test.each(near)('stays clear to see in a %s room when your two colors are close', (_name, dark, accent, background) => {
+      expect(contrast(accent, background)).toBeLessThan(3);
+      applyRoomColors({ accent, background });
+      const { accent: before, mediaTile } = dark ? modernDarkColors : modernLightColors;
+      expect(contrast(before, background)).toBeLessThan(3);
+      expect(contrast(speakingColor(dark), background)).toBeGreaterThanOrEqual(3);
+      expect(contrast(speakingColor(dark), mediaTile)).toBeGreaterThanOrEqual(3);
+    });
+
+    test('is the accent itself when that is clear already', () => {
+      expect([speakingColor(true), speakingColor(false)]).toEqual(['#60a5fa', '#2563eb']);
+      applyRoomColors({ accent: '#0f766e', background: '#06121a' });
+      expect(speakingColor(true)).toBe(modernDarkColors.accent);
+    });
+
+    test.each(near)('is what both cards draw in a %s room', async (_name, dark, accent, background) => {
+      applyRoomColors({ accent, background });
+      const person = { id: 'b', name: 'Ben', muted: false, videoID: 'v', audioID: 'a', islevel: '1' };
+      const room: any = { audioDecibels: [{ name: 'Ben', averageLoudness: 200 }], participants: [person], islevel: '1', member: 'Ava' };
+      const card: any = { name: 'Ben', participant: person, parameters: room, remoteProducerId: 'v', eventType: 'conference', videoStream: null };
+      const frames = async (Card: React.ComponentType<any>) => {
+        await show(<RoomLookContext.Provider value={{ isDarkMode: dark }}><Card {...card} /></RoomLookContext.Provider>);
+        const drawn = JSON.stringify(tree.toJSON());
+        await act(async () => tree.unmount()); tree = undefined;
+        return drawn.split(`"borderColor":"${speakingColor(dark)}"`).length - 1;
+      };
+      expect(await frames(ModernVideoCard)).toBe(1);
+      expect(await frames(ModernAudioCard)).toBe(2); // the card, and the ring around the picture
+    });
   });
 
   test('a room without colors gets our own sheet and strings back, untouched', () => {

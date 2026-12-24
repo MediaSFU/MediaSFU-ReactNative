@@ -1,4 +1,4 @@
-import { modernDarkColors, modernLightColors } from './modernTheme';
+import { getModernColors, modernDarkColors, modernLightColors } from './modernTheme';
 
 /** Your two colors for the room, as #rrggbb. Everything else (buttons, borders, panels, cards) is mixed from them. */
 export interface RoomColors {
@@ -45,6 +45,32 @@ const change = <From, To>(from: Record<string, From>, to: (value: From, name: st
 
 const darker = (hex: string, amount: number) => mixColors(hex, '#000000', amount);
 const lighter = (hex: string, amount: number) => mixColors(hex, '#ffffff', amount);
+
+/** How well two colors can be told apart, from 1 (the same) to 21 (black and white). */
+export const contrast = (one: string, two: string): number => {
+  const light = (color: string) => {
+    const [r, g, b] = (rgbOf(color) ?? [0, 0, 0]).map((part) => {
+      const value = part / 255;
+      return value <= 0.03928 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4;
+    });
+    return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+  };
+  const [more, less] = [light(one), light(two)].sort((a, b) => b - a);
+  return (more + 0.05) / (less + 0.05);
+};
+
+/**
+ * The frame around the person who speaks: the accent. When it is too close to the room or to the card it lies on, it gets
+ * lighter in a dark room and darker in a light one, until the frame is clear to see (3 to 1).
+ */
+export const speakingColor = (isDarkMode: boolean): string => {
+  const { accent, roomBackground, mediaTile } = getModernColors(isDarkMode);
+  let line = accent;
+  for (let step = 0; step < 12 && Math.min(contrast(line, roomBackground), contrast(line, mediaTile)) < 3; step += 1) {
+    line = isDarkMode ? lighter(line, 0.15) : darker(line, 0.15);
+  }
+  return line;
+};
 
 /** What `applyRoomColors` changed, to put it back. */
 let replaced: Array<{ palette: Palette; before: Palette }> = [];

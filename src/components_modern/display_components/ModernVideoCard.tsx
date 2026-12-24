@@ -1,6 +1,7 @@
 import React from 'react';
 import VideoCard, { VideoCardOptions } from '../../components/displayComponents/VideoCard';
 import { getModernColors, resolveIsDarkMode } from '../core/modernTheme';
+import { speakingColor } from '../core/roomColors';
 import { useRoomLook } from '../core/roomLook';
 import { RoomCardFoot, useSpeaking } from './RoomCardParts';
 import { stageCardPropsEqual } from './stageCardMemo';
@@ -23,7 +24,7 @@ const RoomVideoCard: React.FC<ModernVideoCardOptions & { dark: boolean }> = ({ d
       backgroundColor={colors.mediaTile}
       barColor={colors.accent}
       textColor={colors.text}
-      customStyle={[props.customStyle, { borderRadius: 16, borderWidth: 1, borderColor: heard.speaking ? colors.accent : colors.border, overflow: 'hidden' }] as any}
+      customStyle={[props.customStyle, { borderRadius: 16, borderWidth: 1, borderColor: heard.speaking ? speakingColor(dark) : colors.border, overflow: 'hidden' }] as any}
       renderContent={(content) => {
         const inside = (
           <>
