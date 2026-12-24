@@ -23,7 +23,7 @@
 - **An install that starts.** npm now takes a version of `mediasoup-client` that React Native can read. Before, a new app stopped at "Export namespace should be first transformed". If your `package.json` asks for 3.28 or newer, change it to `~3.27.2`.
 - **A shorter install.** A phone app no longer has to install `react-dom` or any web package.
 - Requires `mediasfu-shared` 1.9.0.
-- **A call survives a longer gap in the network.** When the media connection is lost, the SDK now tries for about a minute to bring it back, instead of about 30 seconds. Nobody has to join again.
+- **A call survives a longer gap in the network.** When the media connection is lost, the SDK now keeps trying to bring it back for up to ten minutes, instead of about 30 seconds. After about a minute the person sees "Connection lost. Others may not hear or see you. Reconnecting...", and "You are connected again." when it is back. Nobody has to join again.
 
 ## 2.11.0 — 2026-12-11
 
