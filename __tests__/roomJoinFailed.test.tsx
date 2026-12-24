@@ -106,11 +106,12 @@ describe('the app takes the room off the screen', () => {
     await act(async () => tree.unmount());
     if (late) given.updateSocket(socket);
     await pause(20);
-    const at = { gone: socket.disconnect.mock.calls.length, silent: stop.mock.calls.length, media: media.socket.disconnect.mock.calls.length, transports: transport.close.mock.calls.length, producers: producer.close.mock.calls.length };
+    const at = { told: socket.emit.mock.calls.filter(([event]: any) => event === 'disconnectUser').map(([, data]: any) => data), gone: socket.disconnect.mock.calls.length, silent: stop.mock.calls.length, media: media.socket.disconnect.mock.calls.length, transports: transport.close.mock.calls.length, producers: producer.close.mock.calls.length };
     await pause(700);
     return { ...at, ended: ended.mock.calls.length, bag, stream, stop, socket };
   };
-  const left = { gone: 1, silent: 1, media: 1, transports: 2, producers: 1, ended: 0 };
+  const purpose = { member: 'ava', roomName: 'p12345678', ban: false, endRoomOnHostExit: false };
+  const left = { told: [purpose], gone: 1, silent: 1, media: 1, transports: 2, producers: 1, ended: 0 };
 
   test.each([['', React.Fragment], [' in StrictMode', React.StrictMode]] as Array<[string, any]>)('with leaveOnUnmount%s: microphone, transports and connections stop at once, and onRoomEnded stays silent', async (_n, Around) => {
     expect(await stay({ leaveOnUnmount: true }, { Around })).toMatchObject(left);
@@ -118,12 +119,19 @@ describe('the app takes the room off the screen', () => {
   test('the camera, too', async () => {
     expect(await stay({ leaveOnUnmount: true }, { track: 'updateLocalStreamVideo' })).toMatchObject(left);
   });
+  test('the server hears of it once, before the connection closes, and a host does not end the room', async () => {
+    const { told, socket } = await stay({ leaveOnUnmount: true });
+    expect(told).toHaveLength(1);
+    expect(told[0].endRoomOnHostExit).toBe(false);
+    const said = socket.emit.mock.calls.findIndex(([event]: any) => event === 'disconnectUser');
+    expect(socket.emit.mock.invocationCallOrder[said]).toBeLessThan(socket.disconnect.mock.invocationCallOrder[0]);
+  });
   test('its listeners go before the connection does, so nothing answers to it', async () => {
     const { socket } = await stay({ leaveOnUnmount: true });
     expect(socket.removeAllListeners.mock.invocationCallOrder[0]).toBeLessThan(socket.disconnect.mock.invocationCallOrder[0]);
   });
   test('a connection that arrives afterwards is closed', async () => {
-    expect((await stay({ leaveOnUnmount: true }, { late: true })).gone).toBe(1);
+    expect(await stay({ leaveOnUnmount: true }, { late: true })).toMatchObject({ told: [], gone: 1 });
   });
   test('a microphone that arrives afterwards is stopped', async () => {
     const { bag, stream, stop } = await stay({ leaveOnUnmount: true });
@@ -132,7 +140,7 @@ describe('the app takes the room off the screen', () => {
     expect(stop).toHaveBeenCalled();
   });
   test('while the connection is lost and being made again: everything stops, and the socket is told not to come back', async () => {
-    expect(await stay({ leaveOnUnmount: true }, { open: false })).toMatchObject(left);
+    expect(await stay({ leaveOnUnmount: true }, { open: false })).toMatchObject({ ...left, told: [] });
   });
   test('before there is a connection nothing happens', async () => {
     const { gone, silent, ended } = await stay({ leaveOnUnmount: true }, { never: true });
@@ -143,7 +151,7 @@ describe('the app takes the room off the screen', () => {
   });
   test('without it the call goes on, as before', async () => {
     const { bag, ...rest } = await stay({});
-    expect(rest).toMatchObject({ gone: 0, silent: 0, media: 0, transports: 0, producers: 0, ended: 0 });
+    expect(rest).toMatchObject({ told: [], gone: 0, silent: 0, media: 0, transports: 0, producers: 0, ended: 0 });
     bag.updateRoomName(''); // ends the clock of this room
   });
 });

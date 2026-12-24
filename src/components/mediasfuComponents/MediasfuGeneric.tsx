@@ -8,6 +8,7 @@ import { getModernColors } from '../../components_modern/core/modernTheme';
 import { KeyboardSpace, RoomFrame } from '../../components_modern/core/RoomFrame';
 import { finishCustomScreenCapture } from '../../consumers/screenCapture';
 import { closeRoomConnections } from '../../methods/utils/closeRoomConnections';
+import { confirmExit } from '../../methods/exitMethods/confirmExit';
 import { checkRoomConfig, withoutHidden } from '../../components_modern/mediasfu_components/roomConfig';
 import type { RoomConfig } from '../../components_modern/mediasfu_components/roomConfig';
 import { getStatusBarHeight } from 'react-native-status-bar-height';
@@ -5068,10 +5069,22 @@ const MediasfuGeneric: React.FC<MediasfuGenericOptions> = ({
       if (!leaves.current) return;
       leaving.current = setTimeout(() => {
         gone.current = true;
+        const from = roomName.current;
         roomName.current = ''; // the room's clock stops by this
         // Also while the connection is lost and being made again: a socket that is not told would come back.
         if (!socket.current?.disconnect) return;
         left.current = true;
+        if (socket.current.connected && wasInRoom.current) {
+          // On purpose, so the others see it now: the server keeps the place of somebody who only drops out. A host leaves,
+          // too, and does not end the room for everyone.
+          confirmExit({
+            socket: socket.current,
+            localSocket: localSocket.current ?? undefined,
+            member: member.current,
+            roomName: from,
+            endRoomOnHostExit: false,
+          }).catch((): void => undefined);
+        }
         closeAll.current();
       }, 0);
     };
