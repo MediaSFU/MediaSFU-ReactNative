@@ -838,6 +838,7 @@ reach the server do not count toward the join page's limit of ten attempts.
 | "You cannot turn off your camera while recording video…" | Turning the camera off would interrupt the recording. | Pause or stop the recording first. |
 | A message ending in "Access denied by host." | The host has restricted that action for participants. | Ask the host to change the participant's permissions. |
 | "Screen share is not allowed when whiteboard is active" | Screen sharing and the whiteboard cannot run at the same time. | Close the whiteboard, then start screen sharing. |
+| Your own Jest test stops with "Cannot use import statement outside a module" | The SDK is written in ES modules, which Jest does not read inside `node_modules`, and a real room needs a phone. | Put a stand-in at the top of the test: `jest.mock('mediasfu-reactnative', () => ({ MediasfuRoom: () => null }));` |
 
 ## Documentation
 
