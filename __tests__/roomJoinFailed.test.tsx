@@ -80,12 +80,12 @@ describe.each([
 });
 
 describe('the app takes the room off the screen', () => {
-  const stay = async (props: any, { Around = React.Fragment as any, late = false, open = true, track = 'updateLocalStreamAudio' } = {}) => {
+  const stay = async (props: any, { Around = React.Fragment as any, late = false, never = false, open = true, track = 'updateLocalStreamAudio' } = {}) => {
     mockAnswer = () => new Promise(() => undefined);
     const socket = { ...line(), connected: open }; const media = { socket: line(), local: line() }; const stop = jest.fn(); const transport = { close: jest.fn() }; const producer = { close: jest.fn() };
     const ended = jest.fn(); let given: any; let bag: any; let tree: any;
     const Start = ({ parameters }: any) => {
-      React.useEffect(() => { given = parameters; if (!late) enter(parameters, socket); }, []);
+      React.useEffect(() => { given = parameters; if (!late && !never) enter(parameters, socket); }, []);
       return null;
     };
     await act(async () => {
@@ -94,7 +94,7 @@ describe('the app takes the room off the screen', () => {
     });
     await pause(80);
     const stream = { getTracks: () => [{ stop }], getAudioTracks: () => [], getVideoTracks: () => [] };
-    if (!late) await act(async () => {
+    if (!late && !never) await act(async () => {
       if (props.useLocalUIMode) bag.updateSocket(socket); // the demo mode has no first page
       bag[track](stream); bag.updateProducerTransport(transport); bag.updateAudioProducer(producer); bag.updateLocalSocket?.(media.local);
       bag.updateConsume_sockets([{ '1.2.3.4': media.socket }]); bag.updateConsumerTransports([{ consumerTransport: transport, consumer: {} }]);
@@ -129,8 +129,12 @@ describe('the app takes the room off the screen', () => {
     bag.updateLocalStreamAudio(stream);
     expect(stop).toHaveBeenCalled();
   });
-  test('a connection that is not open is left alone', async () => {
-    expect((await stay({ leaveOnUnmount: true }, { open: false })).gone).toBe(0);
+  test('while the connection is lost and being made again: everything stops, and the socket is told not to come back', async () => {
+    expect(await stay({ leaveOnUnmount: true }, { open: false })).toMatchObject(left);
+  });
+  test('before there is a connection nothing happens', async () => {
+    const { gone, silent, ended } = await stay({ leaveOnUnmount: true }, { never: true });
+    expect({ gone, silent, ended }).toEqual({ gone: 0, silent: 0, ended: 0 });
   });
   test('in the demo mode nothing is closed', async () => {
     expect(await stay({ leaveOnUnmount: true, useLocalUIMode: true })).toMatchObject({ gone: 0, silent: 0 });
