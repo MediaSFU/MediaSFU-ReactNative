@@ -68,6 +68,7 @@ describe.each([
     ['refuses', create, () => Promise.resolve({ success: false, reason: 'The room is full.' }), 'The room is full.'],
     ['does not answer', create, () => Promise.reject(new Error(NO_ANSWER)), NO_ANSWER],
     ['does not answer', join, () => Promise.reject(new Error(NO_ANSWER)), NO_ANSWER],
+    ['answers with something broken', create, () => Promise.reject(new TypeError('Cannot read properties of undefined')), 'Failed to join the room. Please check your connection and try again.'],
     ['finds a wrong value', create, () => Promise.reject({ success: false, reason: 'Invalid roomName' }), 'Invalid roomName'],
   ] as Array<[string, any, () => Promise<unknown>, string]>)('%s: told once, no second start, not the end of a call', async (_how, noUIPreJoinOptions, answer, message) => {
     mockAnswer = answer;
