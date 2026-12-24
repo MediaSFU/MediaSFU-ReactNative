@@ -85,5 +85,6 @@ export type ConnectSendTransportType = (options: ConnectSendTransportOptions) =>
  */
 
 export const connectSendTransport = async (options: ConnectSendTransportOptions): Promise<void> => {
-  await (sharedConnectSendTransport as unknown as ConnectSendTransportType)(options);
+  // Its answer says whether something was really sent.
+  return (sharedConnectSendTransport as unknown as ConnectSendTransportType)(options);
 };

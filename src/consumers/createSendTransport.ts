@@ -192,5 +192,6 @@ const createLocalSendTransport = async ({
  */
 
 export const createSendTransport: CreateSendTransportType = async (options): Promise<void> => {
-  await (sharedCreateSendTransport as unknown as CreateSendTransportType)(options);
+  // Its answer says whether something was really sent.
+  return (sharedCreateSendTransport as unknown as CreateSendTransportType)(options);
 };
