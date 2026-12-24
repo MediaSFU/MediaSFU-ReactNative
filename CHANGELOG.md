@@ -24,6 +24,7 @@
 - **A shorter install.** A phone app no longer has to install `react-dom` or any web package.
 - Requires `mediasfu-shared` 1.9.0.
 - **A call survives a longer gap in the network.** When the media connection is lost, the SDK now keeps trying to bring it back for up to ten minutes, instead of about 30 seconds. After about a minute the person sees "Connection lost. Others may not hear or see you. Reconnecting...", and "You are connected again." when it is back. Nobody has to join again.
+- **A recording can be paused while the camera or microphone is off.** Resuming still asks for it.
 
 ## 2.11.0 — 2026-12-11
 
