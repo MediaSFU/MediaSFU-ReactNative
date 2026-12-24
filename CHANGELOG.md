@@ -6,7 +6,8 @@
 - **`config` for the usual changes:** your logo (also `require('./logo.png')`), two colors, the buttons to hide, light or dark, and whether the microphone and camera start on. It works on `MediasfuRoom`, `ModernMediasfuGeneric` and `MediasfuGeneric`. Without it, nothing looks different.
 - **At home on a phone.** A room with `config` keeps clear of the notch and the home bar, moves the form and the chat above the keyboard, and on Android the back button closes an open window first and asks before leaving.
 - **`useMediasfuRoom` for your own screens:** the people, their video, the controls and the error in one hook, with nothing to connect.
-- **A failed join is reported as one.** When the media server refuses or can't be reached, `onPreJoinError` now runs, with the server's code and status when it sent them, and `onRoomEnded` does not.
+- **A failed join is reported as one.** When the media server refuses or can't be reached, `onPreJoinError` now runs, with the server's code and status when it sent them, and `onRoomEnded` does not. This holds for all the rooms: Generic, Conference, Webinar, Broadcast and Chat.
+- **Leaving the screen leaves the call.** When your app takes `MediasfuRoom`, or the `engine` of `useMediasfuRoom`, off the screen, the microphone, the camera and the connection stop. `ModernMediasfuGeneric` and `MediasfuGeneric` do it with the new option `leaveOnUnmount`.
 - **Draw the Create / Join form yourself:** `PreJoinPage` takes `renderForm` and `prefill`; the requests stay its own.
 - **You are told why a room did not start.** The new option `onPreJoinError` says what went wrong when a room could not be created or joined. Before, an app without our form got no message at all. Without a listener, the reason goes to the console.
 - **You are told when the call is over.** The new option `onRoomEnded` runs once when this person is out of the room: they left, were removed, or the room ended.

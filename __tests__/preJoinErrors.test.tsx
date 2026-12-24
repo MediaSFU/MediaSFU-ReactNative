@@ -86,3 +86,15 @@ test('an app can draw the form itself: filled in, and with our requests behind i
   expect(form.error).toContain('Room is full');
   expect(form.busy).toBe(false);
 });
+
+test('your own server: when only the bridge to MediaSFU Cloud is refused, the room goes on and no error is told', async () => {
+  const told = jest.fn(); const p = parameters();
+  const socket = { emit: jest.fn((_name: string, _data: unknown, answer: any) => answer({ success: true, secret: 's' })) };
+  p.connectLocalSocket = jest.fn(async () => ({ socket, data: { apiUserName: 'someone', apiKey: 'k'.repeat(64) } }));
+  p.connectSocket = jest.fn(async () => ({})); // the cloud refuses
+  await show({ parameters: p, localLink: 'http://media.test', connectMediaSFU: true, noUIPreJoinOptions: start, onPreJoinError: told,
+    createMediaSFURoom: async () => ({ success: true, data: { roomName: 'p12345678', secret: 's', link: 'https://m.test', publicURL: 'https://m.test' } }) });
+  expect(p.connectSocket).toHaveBeenCalledTimes(1);
+  expect(p.updateValidated).toHaveBeenCalledWith(true);
+  expect(told).toHaveBeenCalledTimes(0);
+});

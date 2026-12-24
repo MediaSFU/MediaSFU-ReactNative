@@ -139,8 +139,11 @@ test('a join the media server refuses is an error, not the end of a call, and no
 test('own screens: a refusal is in the hook, nothing repeats, retry starts once more', async () => {
   const asked: string[] = []; let room: any;
   (globalThis as any).fetch = async (url: string) => { asked.push(url); return { ok: false, status: 403, json: async () => ({ success: false, error: 'The room is full.', code: 'ROOM_FULL' }) }; };
-  const Own = () => { room = useMediasfuRoom({ name: 'ava', room: 'p12345678', server: 'https://app.test/api' }); return room.engine; };
-  await show(<Own />); await pause(200);
+  let leaves: unknown;
+  const Own = () => { room = useMediasfuRoom({ name: 'ava', room: 'p12345678', server: 'https://app.test/api' }); leaves ??= room.engine.props.children[0].props.leaveOnUnmount; return room.engine; };
+  await act(async () => { tree = render(<Own />); });
+  await pause(260);
+  expect(leaves).toBe(true);
   expect(room.error).toEqual({ action: 'join', message: 'Unable to join room. The room is full.', code: 'ROOM_FULL', status: 403 });
   expect(room.people).toHaveLength(0);
   expect(room.ended).toBe(false);

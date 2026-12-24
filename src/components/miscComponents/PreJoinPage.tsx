@@ -373,7 +373,8 @@ const PreJoinPage: React.FC<PreJoinPageOptions> = ({
       ...options,
       parameters: { ...options.parameters, showAlert: (alert) => { refused = alert.message; showAlert?.(alert); } },
     });
-    if (refused) {
+    // `validate: false` is only the bridge to MediaSFU Cloud: the person's room is on the app's own server and goes on.
+    if (refused && options.validate !== false) {
       pending.current = false;
       reportPreJoinError({ action: attempt.current, message: refused }, { returnUI, onPreJoinError });
     }

@@ -161,6 +161,7 @@ export const MediasfuRoom: React.FC<MediasfuRoomOptions> = (props) => {
       credentials={credentials}
       config={merged}
       autoProceedPreJoin
+      leaveOnUnmount
       PrejoinPage={FirstPage as unknown as ModernMediasfuGenericOptions['PrejoinPage']}
       onPreJoinError={(error) => {
         onError?.(error);

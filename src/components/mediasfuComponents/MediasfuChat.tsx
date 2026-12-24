@@ -1,4 +1,4 @@
-import { hintOnce, type OnPreJoinErrorType } from 'mediasfu-shared';
+import { hintOnce, reportPreJoinError, type OnPreJoinErrorType } from 'mediasfu-shared';
 import React, { useEffect, useState, useRef } from 'react';
 import { Text, View, Platform, Dimensions, StatusBar } from 'react-native';
 import Orientation from '../../methods/utils/orientation/orientation';
@@ -489,6 +489,7 @@ const MediasfuChat: React.FC<MediasfuChatOptions> = ({
     } catch (error) {
       // Handle and log errors during the joinRoom process
       console.log('error', error);
+      if (failJoin((error as Error | undefined)?.message)) return null;
       throw new Error(
         'Failed to join the room. Please check your connection and try again.',
       );
@@ -509,7 +510,26 @@ const MediasfuChat: React.FC<MediasfuChatOptions> = ({
   const cameBack = useRef(false);
   if (validated) cameBack.current = false;
   else if (wasInRoom.current) cameBack.current = true;
-  const waits = cameBack.current && (Boolean(onRoomEnded) || noUIPreJoinOptions?.action === 'create');
+  // After a failed join, too: trying again is for the person or the app to decide.
+  const joinFailed = useRef(false);
+  if (validated) joinFailed.current = false;
+  const waits = joinFailed.current || (cameBack.current && (Boolean(onRoomEnded) || noUIPreJoinOptions?.action === 'create'));
+  /** This person never was in the room: that is a failed join, not the end of a call. */
+  const failJoin = (reason?: string) => {
+    if (localLink || !onPreJoinError) return false;
+    if (joinFailed.current) return true;
+    const message = reason || 'Failed to join the room. Please check your connection and try again.';
+    joinFailed.current = true;
+    wasInRoom.current = false;
+    socket.current?.off?.('disconnect');
+    socket.current?.disconnect?.();
+    roomName.current = ''; // the room's clock stops by this
+    setValidated(false);
+    updateIsLoadingModalVisible(false);
+    reportPreJoinError({ action: 'join', message }, { returnUI, onPreJoinError });
+    showAlert?.({ message, type: 'danger', duration: 3000 });
+    return true;
+  };
   useEffect(() => {
     if (validated) {
       wasInRoom.current = true;
@@ -3968,12 +3988,14 @@ const MediasfuChat: React.FC<MediasfuChatOptions> = ({
         !isLocal
       ) {
         // join local room only
+        if (!roomData.current && failJoin(data?.reason)) return;
         await updateAndComplete(roomData.current!);
         return;
       }
 
       //might be a wrong room name or room is full or other error; check reason in data object if available
       // updateValidated(false);
+      if (failJoin(data?.reason)) return;
       try {
         if (showAlert) {
           showAlert({ message: data!.reason!, type: 'danger', duration: 3000 });

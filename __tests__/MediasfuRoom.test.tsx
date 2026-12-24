@@ -110,6 +110,7 @@ describe('MediasfuRoom', () => {
     expect(mockGiven.config.hide).toEqual(expect.arrayContaining(['camera', 'screenShare', 'chat']));
     expect(mockGiven.config.logo).toBe(7);
     expect(mockGiven.useSeed).toBe(true);
+    expect(mockGiven.leaveOnUnmount).toBe(true);
     expect(mockGiven.uiOverrides.menuModal).toBe((uiOverrides as any).menuModal);
     expect(JSON.stringify(mockGiven.config)).not.toMatch(/bitrate|price|capacity/i);
   });

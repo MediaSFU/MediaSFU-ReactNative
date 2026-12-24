@@ -201,7 +201,8 @@ Everything is optional, and your editor offers every value. `MediasfuRoom` also 
 `ModernMediasfuGeneric`, the room underneath it, such as `uiOverrides`. Rooms you already have keep working as they are.
 
 Give the room a whole screen. It keeps clear of the notch and the home bar by itself. On Android, the back button closes
-an open window first and asks before the person leaves the call.
+an open window first and asks before the person leaves the call. When your app takes the room off the screen, the person
+leaves the call: the microphone, the camera and the connection stop.
 
 > **Credentials are for your own device only.** They can be read out of an app. See
 > [the secure proxy](#secure-createjoin-proxy-for-production).

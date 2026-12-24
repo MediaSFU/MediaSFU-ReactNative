@@ -6,6 +6,8 @@ import { applyRoomColors, paint, releaseRoomColors } from '../../components_mode
 import { RoomLookContext } from '../../components_modern/core/roomLook';
 import { getModernColors } from '../../components_modern/core/modernTheme';
 import { KeyboardSpace, RoomFrame } from '../../components_modern/core/RoomFrame';
+import { finishCustomScreenCapture } from '../../consumers/screenCapture';
+import { closeRoomConnections } from '../../methods/utils/closeRoomConnections';
 import { checkRoomConfig, withoutHidden } from '../../components_modern/mediasfu_components/roomConfig';
 import type { RoomConfig } from '../../components_modern/mediasfu_components/roomConfig';
 import { getStatusBarHeight } from 'react-native-status-bar-height';
@@ -426,6 +428,12 @@ export type MediasfuGenericOptions = {
   onPreJoinError?: OnPreJoinErrorType;
   /** Called once when this person is out of the room: they left, were removed, or the room ended. */
   onRoomEnded?: () => void;
+  /**
+   * Leaves the room when your app takes this component off the screen: the microphone, the camera and the connection stop.
+   * `onRoomEnded` stays silent then, because your app did it. `MediasfuRoom` does this by itself. Default false: the call
+   * goes on.
+   */
+  leaveOnUnmount?: boolean;
 
   // Custom component options
   /** Draws each person who has video, in place of our card. */
@@ -571,6 +579,7 @@ const MediasfuGeneric: React.FC<MediasfuGenericOptions> = ({
   createMediaSFURoom,
   onPreJoinError,
   onRoomEnded,
+  leaveOnUnmount = false,
   customVideoCard,
   customAudioCard,
   customMiniCard,
@@ -939,6 +948,13 @@ const MediasfuGeneric: React.FC<MediasfuGenericOptions> = ({
   //validated is true if the user has entered the correct details and checked from the server
   const [validated, setValidated] = useState<boolean>(useLocalUIMode); // Validated state as boolean
   const wasInRoom = useRef(false);
+  /** Set while the app has this component off the screen, with `leaveOnUnmount`. */
+  const gone = useRef(false);
+  const closeAll = useRef<() => void>(() => undefined);
+  /** What arrives after the person has left, a connection or a camera, is closed at once. */
+  const closeIfGone = () => {
+    if (gone.current) closeAll.current();
+  };
   const onRoomEndedRef = useRef(onRoomEnded);
   onRoomEndedRef.current = onRoomEnded;
   // Back from a room, nothing starts by itself: that would create another room, and bill it.
@@ -1300,10 +1316,12 @@ const MediasfuGeneric: React.FC<MediasfuGenericOptions> = ({
 
   const updateSocket = (value: Socket) => {
     socket.current = value;
+    closeIfGone();
   };
 
   const updateLocalSocket = (value: Socket | null) => {
     localSocket.current = value;
+    closeIfGone();
   };
 
   const updateDevice = (value: Device | null) => {
@@ -1501,6 +1519,7 @@ const MediasfuGeneric: React.FC<MediasfuGenericOptions> = ({
 
   const updateRecordTimerInterval = (value: NodeJS.Timeout | null) => {
     recordTimerInterval.current = value;
+    closeIfGone();
   };
 
   const updateRecordStartTime = (value: number) => {
@@ -1545,6 +1564,7 @@ const MediasfuGeneric: React.FC<MediasfuGenericOptions> = ({
 
   const updateConsume_sockets = (value: ConsumeSocket[]) => {
     consume_sockets.current = value;
+    closeIfGone();
   };
 
   const updateRtpCapabilities = (value: RtpCapabilities | null) => {
@@ -1714,6 +1734,7 @@ const MediasfuGeneric: React.FC<MediasfuGenericOptions> = ({
 
   const updateLocalStream = (value: MediaStreamType | null) => {
     localStream.current = value;
+    closeIfGone();
   };
 
   const updateRecordStarted = (value: boolean) => {
@@ -1750,6 +1771,7 @@ const MediasfuGeneric: React.FC<MediasfuGenericOptions> = ({
 
   const updateLocalStreamVideo = (value: MediaStreamType | null) => {
     localStreamVideo.current = value;
+    closeIfGone();
     notifyMediaChanged('local-video');
   };
 
@@ -1855,6 +1877,7 @@ const MediasfuGeneric: React.FC<MediasfuGenericOptions> = ({
 
   const updateLocalStreamScreen = (value: MediaStreamType | null) => {
     localStreamScreen.current = value;
+    closeIfGone();
     notifyMediaChanged('screen-share');
   };
 
@@ -1909,6 +1932,7 @@ const MediasfuGeneric: React.FC<MediasfuGenericOptions> = ({
 
   const updateLocalStreamAudio = (value: MediaStreamType | null) => {
     localStreamAudio.current = value;
+    closeIfGone();
     notifyMediaChanged('local-audio');
   };
 
@@ -3341,10 +3365,12 @@ const MediasfuGeneric: React.FC<MediasfuGenericOptions> = ({
 
   const updateProducerTransport = (value: Transport | null) => {
     producerTransport.current = value;
+    closeIfGone();
   };
 
   const updateLocalProducerTransport = (value: Transport | null) => {
     localProducerTransport.current = value;
+    closeIfGone();
   };
 
   const updateVideoProducer = (value: Producer | null) => {
@@ -3381,6 +3407,7 @@ const MediasfuGeneric: React.FC<MediasfuGenericOptions> = ({
 
   const updateConsumerTransports = (value: TransportType[]) => {
     consumerTransports.current = value;
+    closeIfGone();
     notifyMediaChanged('consumers');
   };
 
@@ -3437,6 +3464,7 @@ const MediasfuGeneric: React.FC<MediasfuGenericOptions> = ({
 
   const updateVirtualStream = (value: MediaStreamType | null) => {
     virtualStream.current = value;
+    closeIfGone();
   };
 
   const updateMainCanvas = (value: HTMLCanvasElement | null) => {
@@ -3592,7 +3620,7 @@ const MediasfuGeneric: React.FC<MediasfuGenericOptions> = ({
   const pendingSourceParameters = useRef<{ [key: string]: any } | null>(null);
   const sourcePublishHandle = useRef<ReturnType<typeof setTimeout> | null>(null);
   const publishSourceParameters = (bag: { [key: string]: any }) => {
-    if (!updateSourceParameters) return;
+    if (!updateSourceParameters || gone.current) return;
     pendingSourceParameters.current = bag;
     if (sourcePublishHandle.current !== null) return;
     sourcePublishHandle.current = setTimeout(() => {
@@ -5002,6 +5030,51 @@ const MediasfuGeneric: React.FC<MediasfuGenericOptions> = ({
     ) : (
       defaultContent
     );
+
+  closeAll.current = () => {
+    if (recordTimerInterval.current) clearInterval(recordTimerInterval.current);
+    recordTimerInterval.current = null;
+    if (localStreamScreen.current) finishCustomScreenCapture({ socket: socket.current }).catch((): void => undefined);
+    closeRoomConnections({
+      streams: [
+        localStream.current, localStreamAudio.current, localStreamVideo.current, localStreamScreen.current, virtualStream.current,
+        processedStream.current, segmentVideo.current, canvasStream.current, processedScreenStream.current,
+      ],
+      producers: [
+        audioProducer.current, localAudioProducer.current, videoProducer.current, localVideoProducer.current,
+        screenProducer.current, localScreenProducer.current, screenAudioProducer.current,
+      ],
+      transports: [
+        producerTransport.current, localProducerTransport.current,
+        ...consumerTransports.current.map((one) => one?.consumerTransport),
+      ],
+      sockets: [...consume_sockets.current.map((one) => Object.values(one)[0]), localSocket.current, socket.current],
+    });
+  };
+  const leaves = useRef(leaveOnUnmount);
+  leaves.current = leaveOnUnmount && !useLocalUIMode;
+  const left = useRef(false);
+  const leaving = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  useEffect(() => {
+    // Off the screen and on it again in one step, as StrictMode and a change of your code do it, is not leaving.
+    clearTimeout(leaving.current);
+    gone.current = false;
+    if (left.current) {
+      // Hidden for a while and shown again: the call in it is over.
+      left.current = false;
+      setValidated(false);
+    }
+    return () => {
+      if (!leaves.current) return;
+      leaving.current = setTimeout(() => {
+        gone.current = true;
+        roomName.current = ''; // the room's clock stops by this
+        if (!socket.current?.connected) return;
+        left.current = true;
+        closeAll.current();
+      }, 0);
+    };
+  }, []);
 
   // config.start: once, when the room can carry media, and only what this person may turn on without asking.
   const startsWith = useRef(config?.start);
