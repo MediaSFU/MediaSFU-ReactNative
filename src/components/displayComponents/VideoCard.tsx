@@ -226,6 +226,8 @@ const VideoCard: React.FC<VideoCardOptions> = ({
    * animateWaveform - Animates the waveform bars using the Animated API.
    */
   const animateWaveform = () => {
+    // Nothing moves where no wave is drawn.
+    if (!showInfo || videoInfoComponent || customVideoCard) return;
     const animations = waveformAnimations.map((animation, index) =>
       Animated.loop(
         Animated.sequence([
@@ -272,10 +274,10 @@ const VideoCard: React.FC<VideoCardOptions> = ({
       const updatedParams = (parameters.getCurrentParams?.() ?? parameters);
       const { audioDecibels, participants } = updatedParams;
 
-      const existingEntry = audioDecibels.find(
+      const existingEntry = audioDecibels?.find(
         (entry: AudioDecibels) => entry.name === name,
       );
-      const participantEntry = participants.find(
+      const participantEntry = participants?.find(
         (p: Participant) => p.name === name,
       );
 
@@ -306,6 +308,9 @@ const VideoCard: React.FC<VideoCardOptions> = ({
       setShowWaveform(true);
     }
   }, [participant?.muted]);
+
+  // The wave stops with the card. Bars that are on the screen end by themselves; without this, a wave nobody sees goes on.
+  useEffect(() => () => resetWaveform(), []);
 
   /**
    * toggleAudio - Toggles the audio state for the participant.

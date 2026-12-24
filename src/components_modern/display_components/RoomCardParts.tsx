@@ -5,7 +5,7 @@ import type { AudioCardOptions } from '../../components/displayComponents/AudioC
 import type { VideoCardOptions } from '../../components/displayComponents/VideoCard';
 import { controlMedia } from '../../consumers/controlMedia';
 import { getModernColors } from '../core/modernTheme';
-import { withAlpha } from '../core/roomColors';
+import { speakingColor, withAlpha } from '../core/roomColors';
 
 type Card = Pick<AudioCardOptions, 'name' | 'participant' | 'controlUserMedia'> & {
   parameters: AudioCardOptions['parameters'] | VideoCardOptions['parameters'];
@@ -55,7 +55,7 @@ export const RoomCardName: React.FC<Card & { speaking: boolean; muted: boolean; 
       <Text style={[styles.nameText, { color: colors.text }]} numberOfLines={1}>{participant?.displayName || participant?.name || name}</Text>
       {muted || narrow ? null : (
         <View style={styles.bars}>
-          {bars.map((height, index) => <View key={index} style={[styles.bar, { height, backgroundColor: colors.accent }]} />)}
+          {bars.map((height, index) => <View key={index} style={[styles.bar, { height, backgroundColor: speakingColor(dark) }]} />)}
         </View>
       )}
     </View>

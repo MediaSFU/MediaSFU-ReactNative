@@ -1,9 +1,9 @@
 jest.mock('react-native-picker-select', () => () => null);
 jest.mock('../src/methods/utils/webrtc/webrtc', () => ({ RTCView: () => null, registerGlobals: () => undefined, mediaDevices: {}, MediaStream: class {}, MediaStreamTrack: class {} }));
-// The card inside ours has a wave that never stops moving, and a test page that would never end. Only the frame counts here.
+// The card inside ours has a wave that never stops moving, and a test page that would never end. Only what we draw around it counts here.
 jest.mock('../src/components/displayComponents/VideoCard', () => ({
   __esModule: true,
-  default: ({ customStyle }: any) => { const { View } = jest.requireActual('react-native'); return <View style={customStyle} />; },
+  default: ({ customStyle, renderContent }: any) => { const { View } = jest.requireActual('react-native'); return <View style={customStyle}>{renderContent({ defaultContent: null, dimensions: {} })}</View>; },
 }));
 const mockStore = new Map<string, string>();
 jest.mock('@react-native-async-storage/async-storage', () => ({
@@ -41,6 +41,7 @@ import { getModalBodyTheme } from '../src/components_modern/core/modalBodyTheme'
 import { applyRoomColors, contrast, paint, paintStyles, releaseRoomColors, speakingColor } from '../src/components_modern/core/roomColors';
 import { RoomLookContext } from '../src/components_modern/core/roomLook';
 import { ModernAudioCard } from '../src/components_modern/display_components/ModernAudioCard';
+import { ModernMiniAudio } from '../src/components_modern/display_components/ModernMiniAudio';
 import { ModernVideoCard } from '../src/components_modern/display_components/ModernVideoCard';
 import { MediasfuRoom } from '../src/components_modern/mediasfu_components/MediasfuRoom';
 import {
@@ -280,14 +281,20 @@ describe('config', () => {
       const person = { id: 'b', name: 'Ben', muted: false, videoID: 'v', audioID: 'a', islevel: '1' };
       const room: any = { audioDecibels: [{ name: 'Ben', averageLoudness: 200 }], participants: [person], islevel: '1', member: 'Ava' };
       const card: any = { name: 'Ben', participant: person, parameters: room, remoteProducerId: 'v', eventType: 'conference', videoStream: null };
+      const line = `"backgroundColor":"${speakingColor(dark)}"`;
       const frames = async (Card: React.ComponentType<any>) => {
         await show(<RoomLookContext.Provider value={{ isDarkMode: dark }}><Card {...card} /></RoomLookContext.Provider>);
         const drawn = JSON.stringify(tree.toJSON());
+        expect(drawn.split(line)).toHaveLength(5); // and the four bars of the voice
         await act(async () => tree.unmount()); tree = undefined;
         return drawn.split(`"borderColor":"${speakingColor(dark)}"`).length - 1;
       };
       expect(await frames(ModernVideoCard)).toBe(1);
       expect(await frames(ModernAudioCard)).toBe(2); // the card, and the ring around the picture
+      const small = async () => { await show(<RoomLookContext.Provider value={{ isDarkMode: dark }}><ModernMiniAudio name="Ben" visible showWaveform={false} barColor="#123456" /></RoomLookContext.Provider>); const drawn = JSON.stringify(tree.toJSON()); await act(async () => tree.unmount()); tree = undefined; return drawn; };
+      expect((await small()).split(line)).toHaveLength(10); // the nine bars of the small card
+      applyRoomColors({ background }); // without an accent of yours they stay as they were
+      expect((await small()).split('"backgroundColor":"#123456"')).toHaveLength(10);
     });
   });
 

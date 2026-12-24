@@ -147,6 +147,9 @@ export const applyRoomColors = ({ accent, background }: RoomColors = {}, by?: un
   });
 };
 
+/** True while a room has an accent of yours. */
+export const hasOwnAccent = (): boolean => mixed.has('37,99,235');
+
 /** A room that goes away takes its colors with it, unless a newer room already brought its own. */
 export const releaseRoomColors = (by: unknown): void => {
   if (appliedBy === by) applyRoomColors();

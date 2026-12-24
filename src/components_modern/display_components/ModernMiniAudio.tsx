@@ -2,6 +2,7 @@ import React from 'react';
 import { StyleSheet } from 'react-native';
 import MiniAudio, { MiniAudioOptions } from '../../components/displayComponents/MiniAudio';
 import { getModernColors, resolveIsDarkMode } from '../core/modernTheme';
+import { hasOwnAccent, speakingColor } from '../core/roomColors';
 import { useRoomLook } from '../core/roomLook';
 
 export type ModernMiniAudioOptions = MiniAudioOptions & { isDarkMode?: boolean; parameters?: any };
@@ -15,7 +16,7 @@ export const ModernMiniAudio: React.FC<ModernMiniAudioOptions> = (props) => {
   return (
     <MiniAudio
       {...props}
-      barColor={props.barColor === 'white' ? colors.accentAlt : props.barColor ?? colors.accentAlt}
+      barColor={look && hasOwnAccent() ? speakingColor(look.isDarkMode) : props.barColor === 'white' ? colors.accentAlt : props.barColor ?? colors.accentAlt}
       textColor={props.textColor ?? colors.invertedText}
       roundedImage={props.roundedImage ?? true}
       customStyle={[
