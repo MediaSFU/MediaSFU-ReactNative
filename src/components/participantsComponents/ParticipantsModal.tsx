@@ -27,6 +27,7 @@ import {
   Participant,
   ShowAlert,
 } from '../../@types/types';
+import { paint } from '../../components_modern/core/roomColors';
 
 /**
  * Parameter bundle for `ParticipantsModal`, providing real-time participant state and helpers.
@@ -272,9 +273,9 @@ const ParticipantsModal: React.FC<ParticipantsModalOptions> = ({
   const textColor = themed ? (isDarkMode ? '#f8fafc' : '#0f172a') : 'black';
   const mutedTextColor = themed ? (isDarkMode ? '#cbd5e1' : '#475569') : 'gray';
   const borderColor = themed ? (isDarkMode ? 'rgba(226, 232, 240, 0.18)' : 'rgba(71, 85, 105, 0.22)') : '#000000';
-  const inputBackgroundColor = themed ? (isDarkMode ? '#1e293b' : '#ffffff') : 'white';
+  const inputBackgroundColor = themed ? (isDarkMode ? paint('#1e293b') : '#ffffff') : 'white';
   const inputBorderColor = themed ? (isDarkMode ? 'rgba(226, 232, 240, 0.22)' : 'rgba(71, 85, 105, 0.28)') : 'gray';
-  const badgeBackgroundColor = themed ? (isDarkMode ? '#38bdf8' : '#2563eb') : '#fff';
+  const badgeBackgroundColor = themed ? (isDarkMode ? paint('#38bdf8') : paint('#2563eb')) : '#fff';
   const badgeTextColor = themed ? '#ffffff' : '#000';
 
   const defaultContent = (

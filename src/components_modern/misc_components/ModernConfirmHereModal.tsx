@@ -10,6 +10,7 @@ import {
 } from 'react-native';
 import type { ConfirmHereModalOptions } from '../../components/miscComponents/ConfirmHereModal';
 import { getModernColors, getModernModalCardStyle, resolveIsDarkMode } from '../core/modernTheme';
+import { paint } from '../core/roomColors';
 
 export interface ModernConfirmHereModalProps extends ConfirmHereModalOptions {
 	title?: string;
@@ -135,11 +136,11 @@ export const ModernConfirmHereModal: React.FC<ModernConfirmHereModalProps> = ({
 					styles.primaryButton,
 					{
 						borderColor: pressed ? colors.accentAlt : colors.accent,
-						backgroundColor: pressed ? colors.accentAlt : colors.accent,
+						backgroundColor: pressed ? colors.accentAlt : colors.accentFill,
 					},
 				]}
 			>
-				<Text style={[styles.primaryButtonText, { color: colors.invertedText }]}>{confirmLabel ?? "Yes, I'm here"}</Text>
+				<Text style={[styles.primaryButtonText, { color: colors.onAccent }]}>{confirmLabel ?? "Yes, I'm here"}</Text>
 			</Pressable>
 		</View>
 	);
@@ -154,7 +155,7 @@ export const ModernConfirmHereModal: React.FC<ModernConfirmHereModalProps> = ({
 
 	const defaultContainer = (
 		<Modal animationType="fade" transparent visible={isConfirmHereModalVisible} onRequestClose={onConfirmHereClose}>
-			<View style={[styles.modalContainer, { backgroundColor: 'rgba(15, 23, 42, 0.32)' }]}>
+			<View style={[styles.modalContainer, { backgroundColor: paint('rgba(15, 23, 42, 0.32)') }]}>
 				<View style={shellStyle}>{content}</View>
 			</View>
 		</Modal>

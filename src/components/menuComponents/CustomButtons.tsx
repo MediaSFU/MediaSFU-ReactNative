@@ -10,11 +10,15 @@ import {
   TextStyle,
 } from 'react-native';
 import FontAwesome5 from 'react-native-vector-icons/FontAwesome5';
+import { paint } from '../../components_modern/core/roomColors';
 
 /**
  * Interface defining the structure of each custom button.
  */
 export interface CustomButton {
+  /** What the button is for. `config.hide` finds it by this. */
+  part?: string;
+
   /**
    * Function to be called when the button is pressed.
    */
@@ -126,7 +130,7 @@ const CustomButtons: React.FC<CustomButtonsOptions> = ({ buttons, isDarkMode }) 
   const defaultBackgroundColor = themed
     ? isDarkMode
       ? 'rgba(255,255,255,0.06)'
-      : 'rgba(15,23,42,0.04)'
+      : paint('rgba(15,23,42,0.04)')
     : 'transparent';
   const borderColor = themed
     ? isDarkMode

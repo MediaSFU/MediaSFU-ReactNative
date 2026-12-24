@@ -18,6 +18,7 @@ import {
   ShowAlert,
 } from '../../@types/types';
 import { getModalBodyTheme } from '../../components_modern/core/modalBodyTheme';
+import { paint } from '../../components_modern/core/roomColors';
 
 /**
  * Interface defining the props for the MessagePanel component.
@@ -205,12 +206,12 @@ const MessagePanel: React.FC<MessagePanelOptions> = ({
   const shouldUseModernTheme = typeof isDarkMode === 'boolean';
   const selfBubbleColor = shouldUseModernTheme
     ? isDarkMode
-      ? 'rgba(37, 99, 235, 0.26)'
+      ? paint('rgba(37, 99, 235, 0.26)')
       : 'rgba(219, 234, 254, 0.95)'
     : '#DCF8C6';
   const otherBubbleColor = shouldUseModernTheme
     ? isDarkMode
-      ? 'rgba(15, 23, 42, 0.72)'
+      ? paint('rgba(15, 23, 42, 0.72)')
       : 'rgba(241, 245, 249, 0.95)'
     : '#1ce5c7';
 

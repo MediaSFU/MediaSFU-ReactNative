@@ -3,6 +3,7 @@ import { Modal, View, Text, StyleSheet, TouchableOpacity, StyleProp, ViewStyle }
 import { getModalBodyTheme } from '../../components_modern/core/modalBodyTheme';
 import { getModalPosition } from '../../methods/utils/getModalPosition';
 import NativeBackgroundPicker, { BackgroundImageOption } from './NativeBackgroundPicker';
+import { paintStyles } from '../../components_modern/core/roomColors';
 
 interface BackgroundModalProps {
   isBackgroundModalVisible?: boolean;
@@ -34,6 +35,7 @@ const BackgroundModal: React.FC<BackgroundModalProps> = ({
   blurRadius,
   renderContainer,
 }) => {
+  const styles = paintStyles(sheet);
   if (!isBackgroundModalVisible) {
     return null;
   }
@@ -72,7 +74,7 @@ const BackgroundModal: React.FC<BackgroundModalProps> = ({
     : defaultContainer;
 };
 
-const styles = StyleSheet.create({
+const sheet = StyleSheet.create({
   modalOverlay: {
     flex: 1,
     backgroundColor: 'rgba(0,0,0,0.45)',

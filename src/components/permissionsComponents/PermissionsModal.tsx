@@ -6,6 +6,7 @@ import { Participant, ShowAlert, CoHostResponsibility } from '../../@types/types
 import { updateParticipantPermission } from '../../methods/permissionsMethods';
 import { getModalPosition } from '../../methods/utils/getModalPosition';
 import { getModalBodyTheme } from '../../components_modern/core/modalBodyTheme';
+import { paint, paintStyles } from '../../components_modern/core/roomColors';
 
 export interface PermissionsModalParameters {
   participants: Participant[];
@@ -49,6 +50,7 @@ const PermissionsModal: React.FC<PermissionsModalOptions> = ({
   renderMode = 'modal',
   renderContainer,
 }) => {
+  const styles = paintStyles(sheet);
   const theme = getModalBodyTheme(isDarkMode);
   const {
     participants: initialParticipants,
@@ -180,10 +182,10 @@ const PermissionsModal: React.FC<PermissionsModalOptions> = ({
                       <Text style={[styles.participantName, { color: theme.textColor }]}>{p.name}</Text>
                       <View style={styles.actionRow}>
                         <TouchableOpacity style={styles.actionBtn} onPress={() => handleTogglePermission(p, 'audio')}>
-                           <FontAwesome5 name="microphone" size={14} color="#a855f7" />
+                           <FontAwesome5 name="microphone" size={14} color={paint("#a855f7")} />
                         </TouchableOpacity>
                         <TouchableOpacity style={styles.actionBtn} onPress={() => handleTogglePermission(p, 'video')}>
-                           <FontAwesome5 name="video" size={14} color="#a855f7" />
+                           <FontAwesome5 name="video" size={14} color={paint("#a855f7")} />
                         </TouchableOpacity>
                       </View>
                     </View>
@@ -218,7 +220,7 @@ const PermissionsModal: React.FC<PermissionsModalOptions> = ({
     : defaultContainer;
 };
 
-const styles = StyleSheet.create({
+const sheet = StyleSheet.create({
   overlay: { flex: 1, backgroundColor: 'rgba(0,0,0,0.55)', justifyContent: 'center', alignItems: 'center' },
   modalContainer: { width: Math.min(450, width * 0.9), maxHeight: height * 0.85, borderRadius: 16, overflow: 'hidden', borderWidth: 1, borderColor: 'rgba(255,255,255,0.1)' },
   embeddedContainer: { flex: 1, width: '100%', height: '100%', borderRadius: 0, borderWidth: 0, overflow: 'hidden' },

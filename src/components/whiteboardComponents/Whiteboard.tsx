@@ -21,6 +21,7 @@ import ColorPicker, {
 } from 'reanimated-color-picker';
 import RNPickerSelect from 'react-native-picker-select';
 import { createThemedPickerSelectStyles, getModalBodyTheme } from '../../components_modern/core/modalBodyTheme';
+import { paint, paintStyles } from '../../components_modern/core/roomColors';
 
 const EMPTY_BOARD_ITEMS: any[] = [];
 
@@ -80,6 +81,7 @@ const DarkPickerChevronIcon = () => <FontAwesome5 name="chevron-down" size={12} 
 const LightPickerChevronIcon = () => <FontAwesome5 name="chevron-down" size={12} color="#475569" />;
 
 const Whiteboard = (props: any) => {
+  const styles = paintStyles(sheet);
   const {
     isWhiteboardModalVisible,
     isVisible,
@@ -1008,7 +1010,7 @@ const Whiteboard = (props: any) => {
           width: Math.max(12, bounds.width * boardRenderScale + 12),
           height: Math.max(12, bounds.height * boardRenderScale + 12),
           borderWidth: 2,
-          borderColor: '#38bdf8',
+          borderColor: paint('#38bdf8'),
           borderStyle: 'dashed',
           borderRadius: 8,
         }}
@@ -1146,7 +1148,7 @@ const Whiteboard = (props: any) => {
       return null;
     }
     const spacing = 24;
-    const lineColor = isDarkMode ? 'rgba(148,163,184,0.18)' : 'rgba(59,130,246,0.18)';
+    const lineColor = isDarkMode ? 'rgba(148,163,184,0.18)' : paint('rgba(59,130,246,0.18)');
     const verticalLines = Math.ceil(boardSize.width / spacing) + 2;
     const horizontalLines = Math.ceil(boardSize.height / spacing) + 2;
     const frameLeft = panOffset.x + boardBaseOffset.x;
@@ -1193,7 +1195,7 @@ const Whiteboard = (props: any) => {
     const frameWidth = Math.max(1, boardSize.width * boardRenderScale);
     const frameHeight = Math.max(1, boardSize.height * boardRenderScale);
     const cornerColor = '#ef4444';
-    const frameColor = isDarkMode ? 'rgba(226, 232, 240, 0.45)' : 'rgba(37, 99, 235, 0.35)';
+    const frameColor = isDarkMode ? 'rgba(226, 232, 240, 0.45)' : paint('rgba(37, 99, 235, 0.35)');
     const cornerSize = 18;
     const cornerThickness = 3;
 
@@ -1840,12 +1842,12 @@ const Whiteboard = (props: any) => {
   );
 
   const content = (
-    <View style={[useInlineLayout ? styles.inlineWrapper : styles.overlay, { backgroundColor: useInlineLayout ? (isDarkMode ? 'rgba(15,23,42,0.1)' : 'rgba(248,250,252,0.82)') : 'rgba(0,0,0,0.45)' }]}>
+    <View style={[useInlineLayout ? styles.inlineWrapper : styles.overlay, { backgroundColor: useInlineLayout ? (isDarkMode ? paint('rgba(15,23,42,0.1)') : 'rgba(248,250,252,0.82)') : 'rgba(0,0,0,0.45)' }]}>
       <View
         style={[
           styles.container,
           useInlineLayout && styles.inlineContainer,
-          { backgroundColor: isDarkMode ? '#0f172a' : '#f8fafc', borderColor: theme.borderColor },
+          { backgroundColor: isDarkMode ? paint('#0f172a') : '#f8fafc', borderColor: theme.borderColor },
         ]}
       >
         {!compactInlineToolbar && (
@@ -1854,7 +1856,7 @@ const Whiteboard = (props: any) => {
               <View
                 style={[
                   styles.headerIcon,
-                  { backgroundColor: isDarkMode ? 'rgba(56,189,248,0.14)' : 'rgba(37,99,235,0.12)' },
+                  { backgroundColor: isDarkMode ? paint('rgba(56,189,248,0.14)') : paint('rgba(37,99,235,0.12)') },
                 ]}
               >
                 <FontAwesome5 name="chalkboard" size={16} color={theme.accentColor} />
@@ -1895,7 +1897,7 @@ const Whiteboard = (props: any) => {
         )}
 
         {toolbarVisible && (
-          <View style={[styles.toolbarBlock, compactInlineToolbar && styles.inlineToolbarBlock, { backgroundColor: isDarkMode ? 'rgba(30, 41, 59, 0.88)' : 'rgba(255, 255, 255, 0.96)', borderColor: theme.borderColor }]}>
+          <View style={[styles.toolbarBlock, compactInlineToolbar && styles.inlineToolbarBlock, { backgroundColor: isDarkMode ? paint('rgba(30, 41, 59, 0.88)') : 'rgba(255, 255, 255, 0.96)', borderColor: theme.borderColor }]}>
             {compactInlineToolbar ? (
               <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.inlineToolbarRow}>
                 {toolOptions.map((item) => (
@@ -1964,7 +1966,7 @@ const Whiteboard = (props: any) => {
                   <FontAwesome5 name="redo" size={13} color={theme.iconColor} />
                 </TouchableOpacity>
                 <TouchableOpacity
-                  style={[styles.toolbarIconButton, { borderColor: expandedPanel === 'image' ? '#60a5fa' : theme.borderColor, backgroundColor: expandedPanel === 'image' ? '#2563eb' : theme.rowBackgroundColor }, !canEdit && styles.buttonDisabled]}
+                  style={[styles.toolbarIconButton, { borderColor: expandedPanel === 'image' ? paint('#60a5fa') : theme.borderColor, backgroundColor: expandedPanel === 'image' ? paint('#2563eb') : theme.rowBackgroundColor }, !canEdit && styles.buttonDisabled]}
                   disabled={!canEdit}
                   onPress={() => toggleExpandedPanel('image')}
                 >
@@ -2012,7 +2014,7 @@ const Whiteboard = (props: any) => {
                 {compactToolbarPickerConfigs.map((config) => renderCompactPicker(config))}
 
                 <TouchableOpacity
-                  style={[styles.toolbarIconButton, styles.inlineToolbarToggleButton, { borderColor: '#60a5fa', backgroundColor: '#2563eb' }]}
+                  style={[styles.toolbarIconButton, styles.inlineToolbarToggleButton, { borderColor: paint('#60a5fa'), backgroundColor: paint('#2563eb') }]}
                   onPress={toggleToolbarVisibility}
                 >
                   <FontAwesome5 name="chevron-left" size={13} color="#ffffff" />
@@ -2090,7 +2092,7 @@ const Whiteboard = (props: any) => {
                     <FontAwesome5 name="redo" size={13} color={theme.iconColor} />
                   </TouchableOpacity>
                   <TouchableOpacity
-                    style={[styles.toolbarIconButton, { borderColor: expandedPanel === 'image' ? '#60a5fa' : theme.borderColor, backgroundColor: expandedPanel === 'image' ? '#2563eb' : theme.rowBackgroundColor }, !canEdit && styles.buttonDisabled]}
+                    style={[styles.toolbarIconButton, { borderColor: expandedPanel === 'image' ? paint('#60a5fa') : theme.borderColor, backgroundColor: expandedPanel === 'image' ? paint('#2563eb') : theme.rowBackgroundColor }, !canEdit && styles.buttonDisabled]}
                     disabled={!canEdit}
                     onPress={() => toggleExpandedPanel('image')}
                   >
@@ -2341,7 +2343,7 @@ const Whiteboard = (props: any) => {
 
         {compactInlineToolbar && !toolbarVisible && (
           <TouchableOpacity
-            style={[styles.inlineToolbarToggle, { borderColor: '#60a5fa', backgroundColor: '#2563eb' }]}
+            style={[styles.inlineToolbarToggle, { borderColor: paint('#60a5fa'), backgroundColor: paint('#2563eb') }]}
             onPress={toggleToolbarVisibility}
           >
             <FontAwesome5 name="chevron-left" size={13} color="#ffffff" />
@@ -2406,7 +2408,7 @@ const Whiteboard = (props: any) => {
           onRequestClose={closeTextEditor}
         >
           <View style={styles.pickerModalBackdrop}>
-            <View style={[styles.textEditorCard, { backgroundColor: isDarkMode ? '#0f172a' : '#f8fafc', borderColor: theme.borderColor }]}>
+            <View style={[styles.textEditorCard, { backgroundColor: isDarkMode ? paint('#0f172a') : '#f8fafc', borderColor: theme.borderColor }]}>
               <Text style={[styles.textEditorTitle, { color: theme.textColor }]}>
                 {editingTextIndex !== null ? 'Edit text' : 'Add text'}
               </Text>
@@ -2452,7 +2454,7 @@ const Whiteboard = (props: any) => {
           onRequestClose={() => setIsColorPickerVisible(false)}
         >
           <View style={styles.pickerModalBackdrop}>
-            <View style={[styles.pickerModalCard, { backgroundColor: isDarkMode ? '#0f172a' : '#f8fafc', borderColor: theme.borderColor }]}>
+            <View style={[styles.pickerModalCard, { backgroundColor: isDarkMode ? paint('#0f172a') : '#f8fafc', borderColor: theme.borderColor }]}>
               <ColorPicker
                 style={{ width: '100%', height: 320 }}
                 value={penColor}
@@ -2488,7 +2490,7 @@ const Whiteboard = (props: any) => {
   );
 };
 
-const styles = StyleSheet.create({
+const sheet = StyleSheet.create({
   overlay: {
     flex: 1,
     justifyContent: 'center',

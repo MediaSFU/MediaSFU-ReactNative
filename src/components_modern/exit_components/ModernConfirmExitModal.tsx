@@ -12,6 +12,8 @@ import type { ConfirmExitModalOptions } from '../../components/exitComponents/Co
 import { confirmExit } from '../../methods/exitMethods/confirmExit';
 import { getModalPosition } from '../../methods/utils/getModalPosition';
 import { getModernColors, getModernModalCardStyle, resolveIsDarkMode } from '../core/modernTheme';
+import { paint } from '../core/roomColors';
+import { useRoomLook } from '../core/roomLook';
 
 type ModernConfirmExitPosition = 'center' | 'topRight' | 'topLeft' | 'bottomRight' | 'bottomLeft';
 
@@ -51,6 +53,8 @@ export const ModernConfirmExitModal: React.FC<ModernConfirmExitModalProps> = ({
 	const modalWidth = Math.min(Math.max(windowWidth * 0.82, 320), 420);
 	const dimensions = { width: modalWidth, height: 0 };
 	const isHostExit = islevel === '2' && !ban;
+	// Three buttons do not fit beside each other on a phone.
+	const stacked = Boolean(useRoomLook()) && isHostExit && windowWidth < 600;
 
 	if (!isConfirmExitModalVisible) {
 		return null;
@@ -87,13 +91,14 @@ export const ModernConfirmExitModal: React.FC<ModernConfirmExitModalProps> = ({
 			</View>
 			<Text style={[styles.titleText, { color: colors.text }]}>{resolvedTitle}</Text>
 			<Text style={[styles.bodyText, { color: colors.textMuted }]}>{resolvedMessage}</Text>
-			<View style={styles.buttonRow}>
+			<View style={[styles.buttonRow, stacked ? styles.stacked : null]}>
 				<Pressable
 					accessibilityRole="button"
 					accessibilityLabel={resolvedCancelLabel}
 					onPress={onConfirmExitClose}
 					style={({ pressed }) => [
 						styles.secondaryButton,
+						stacked ? styles.wide : null,
 						{
 							borderColor: colors.border,
 							backgroundColor: pressed ? colors.surfaceMuted : colors.surfaceStrong,
@@ -109,6 +114,7 @@ export const ModernConfirmExitModal: React.FC<ModernConfirmExitModalProps> = ({
 						onPress={() => handleConfirmExit(false)}
 						style={({ pressed }) => [
 							styles.secondaryButton,
+							stacked ? styles.wide : null,
 							{
 								borderColor: colors.border,
 								backgroundColor: pressed ? colors.surfaceMuted : colors.surfaceStrong,
@@ -124,6 +130,7 @@ export const ModernConfirmExitModal: React.FC<ModernConfirmExitModalProps> = ({
 					onPress={() => handleConfirmExit(true)}
 					style={({ pressed }) => [
 						styles.primaryButton,
+						stacked ? styles.wide : null,
 						{
 							borderColor: pressed ? colors.warning : colors.danger,
 							backgroundColor: pressed ? colors.warning : colors.danger,
@@ -147,7 +154,7 @@ export const ModernConfirmExitModal: React.FC<ModernConfirmExitModalProps> = ({
 
 	const defaultContainer = (
 		<Modal animationType="fade" transparent visible={isConfirmExitModalVisible} onRequestClose={onConfirmExitClose}>
-			<Pressable onPress={onConfirmExitClose} style={[styles.modalContainer, alignmentStyle, { backgroundColor: 'rgba(15, 23, 42, 0.28)' }]}>
+			<Pressable onPress={onConfirmExitClose} style={[styles.modalContainer, alignmentStyle, { backgroundColor: paint('rgba(15, 23, 42, 0.28)') }]}>
 				<Pressable onPress={() => undefined} style={shellStyle}>
 					{content}
 				</Pressable>
@@ -205,6 +212,16 @@ const styles = StyleSheet.create({
 		marginTop: 22,
 		width: '100%',
 	} as any,
+	stacked: {
+		flexDirection: 'column-reverse',
+		flexWrap: 'nowrap',
+		gap: 10,
+	} as any,
+	wide: {
+		flex: 0,
+		width: '100%',
+		minHeight: 46,
+	},
 	secondaryButton: {
 		flex: 1,
 		minHeight: 44,

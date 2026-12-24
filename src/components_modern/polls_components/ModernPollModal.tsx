@@ -20,6 +20,7 @@ import {
 	getModernSidePanelStyle,
 	resolveIsDarkMode,
 } from '../core/modernTheme';
+import { paint } from '../core/roomColors';
 import { createThemedPickerSelectStyles, getModalBodyTheme } from '../core/modalBodyTheme';
 
 type ModernPollRenderMode = 'modal' | 'sidebar' | 'inline';
@@ -313,12 +314,12 @@ export const ModernPollModal: React.FC<ModernPollModalProps> = ({
 							style={({ pressed }) => [
 								styles.primaryButton,
 								{
-									backgroundColor: pressed ? colors.accentAlt : colors.accent,
+									backgroundColor: pressed ? colors.accentAlt : colors.accentFill,
 									borderColor: pressed ? colors.accentAlt : colors.accent,
 								},
 							]}
 						>
-							<Text style={[styles.primaryButtonText, { color: colors.invertedText }]}>Create Poll</Text>
+							<Text style={[styles.primaryButtonText, { color: colors.onAccent }]}>Create Poll</Text>
 						</Pressable>
 					</View>
 				) : null}
@@ -386,7 +387,7 @@ export const ModernPollModal: React.FC<ModernPollModalProps> = ({
 	const overlayStyle = [
 		styles.modalContainer,
 		useDesktopSidePanel ? styles.desktopSidebarContainer : getModalPosition({ position }),
-		{ backgroundColor: useDesktopSidePanel ? 'rgba(15, 23, 42, 0.14)' : 'rgba(15, 23, 42, 0.28)' },
+		{ backgroundColor: useDesktopSidePanel ? paint('rgba(15, 23, 42, 0.14)') : paint('rgba(15, 23, 42, 0.28)') },
 	];
 
 	const shellStyle = [

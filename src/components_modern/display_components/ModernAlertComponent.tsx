@@ -2,11 +2,14 @@ import React from 'react';
 import { Modal, Pressable, StyleSheet, Text, View } from 'react-native';
 import AlertComponent, { AlertComponentOptions } from '../../components/displayComponents/AlertComponent';
 import { getModernColors, getModernModalCardStyle, resolveIsDarkMode } from '../core/modernTheme';
+import { paint } from '../core/roomColors';
+import { useRoomLook } from '../core/roomLook';
 
 export type ModernAlertComponentOptions = AlertComponentOptions & { isDarkMode?: boolean; parameters?: any };
 
 export const ModernAlertComponent: React.FC<ModernAlertComponentOptions> = (props) => {
-  const isDarkMode = resolveIsDarkMode(props);
+  const look = useRoomLook();
+  const isDarkMode = look?.isDarkMode ?? resolveIsDarkMode(props);
   const colors = getModernColors(isDarkMode);
   const accentColor = props.type === 'danger' ? colors.danger : colors.success;
   const defaultContent = (
@@ -31,7 +34,7 @@ export const ModernAlertComponent: React.FC<ModernAlertComponentOptions> = (prop
             visible={props.visible}
             onRequestClose={props.onHide}
           >
-            <Pressable style={[styles.overlay, props.style] as any} onPress={props.onHide}>
+            <Pressable style={[styles.overlay, look ? { backgroundColor: paint('rgba(2, 6, 23, 0.4)') } : null, props.style] as any} onPress={props.onHide}>
               <Pressable
                 onPress={(event: any) => event?.stopPropagation?.()}
                 style={[styles.toastShell, { borderColor: accentColor }]}

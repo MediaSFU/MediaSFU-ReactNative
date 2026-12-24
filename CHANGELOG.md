@@ -2,6 +2,12 @@
 
 ## 2.12.0 — 2026-12-23
 
+- **A room in one line.** `<MediasfuRoom room="p12345678" name="ava" server="https://your-app.com/api/mediasfu" />` joins at once, shows what is happening before and after the call, and keeps your key on your server. Leave out `room` to create one, leave out `name` for the form. `preset` picks a call, meeting, webinar, broadcast or audio room.
+- **`config` for the usual changes:** your logo (also `require('./logo.png')`), two colors, the buttons to hide, light or dark, and whether the microphone and camera start on. It works on `MediasfuRoom`, `ModernMediasfuGeneric` and `MediasfuGeneric`. Without it, nothing looks different.
+- **At home on a phone.** A room with `config` keeps clear of the notch and the home bar, moves the form and the chat above the keyboard, and on Android the back button closes an open window first and asks before leaving.
+- **`useMediasfuRoom` for your own screens:** the people, their video, the controls and the error in one hook, with nothing to connect.
+- **A failed join is reported as one.** When the media server refuses or can't be reached, `onPreJoinError` now runs, with the server's code and status when it sent them, and `onRoomEnded` does not.
+- **Draw the Create / Join form yourself:** `PreJoinPage` takes `renderForm` and `prefill`; the requests stay its own.
 - **You are told why a room did not start.** The new option `onPreJoinError` says what went wrong when a room could not be created or joined. Before, an app without our form got no message at all. Without a listener, the reason goes to the console.
 - **You are told when the call is over.** The new option `onRoomEnded` runs once when this person is out of the room: they left, were removed, or the room ended.
 - **The end is the end.** Without our screens and with a room to create, a new room used to start as soon as the last one ended, and it was billed. Now nothing starts by itself. To start again, render the room again (with a new `key`). An app that joins a room and does not use `onRoomEnded` comes back in, as before. The same holds for `autoProceedPreJoin`: after the call, the form waits.

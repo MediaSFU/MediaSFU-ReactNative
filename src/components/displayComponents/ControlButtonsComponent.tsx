@@ -31,6 +31,10 @@ import FontAwesome5 from 'react-native-vector-icons/FontAwesome5';
  * @property {boolean} [show=true] Toggle to hide the button entirely when false.
  */
 export interface Button {
+  /** What the button is for. `config.hide` finds it by this. */
+  part?: string;
+  /** What a screen reader says. Default: the name, or the icon. */
+  accessibilityLabel?: string;
   name?: string;
   icon?: string;
   alternateIcon?: string;
@@ -206,7 +210,7 @@ const ControlButtonsComponent: React.FC<ControlButtonsComponentOptions> = ({
             onPress={button.onPress}
             disabled={button.disabled}
             accessibilityRole="button"
-            accessibilityLabel={button.name ?? button.icon ?? 'control button'}
+            accessibilityLabel={button.accessibilityLabel ?? button.name ?? button.icon ?? 'control button'}
           >
             {button.customComponent ? (
               button.customComponent

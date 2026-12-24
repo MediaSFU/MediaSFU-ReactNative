@@ -17,6 +17,7 @@ import ColorPicker, {
   OpacitySlider,
   HueSlider,
 } from 'reanimated-color-picker';
+import { paint } from '../../components_modern/core/roomColors';
 
 export interface AdvancedPanelParameters {
   recordingVideoType: string;
@@ -124,7 +125,7 @@ const AdvancedPanelComponent: React.FC<AdvancedPanelOptions> = ({
   } = parameters;
   const themed = typeof isDarkMode === 'boolean';
   const textColor = themed ? (isDarkMode ? '#f8fafc' : '#0f172a') : 'black';
-  const inputBackgroundColor = themed ? (isDarkMode ? '#1e293b' : '#ffffff') : 'white';
+  const inputBackgroundColor = themed ? (isDarkMode ? paint('#1e293b') : '#ffffff') : 'white';
   const inputBorderColor = themed ? (isDarkMode ? 'rgba(226, 232, 240, 0.22)' : 'rgba(71, 85, 105, 0.28)') : 'gray';
   const separatorColor = themed ? (isDarkMode ? 'rgba(226, 232, 240, 0.18)' : 'rgba(71, 85, 105, 0.22)') : 'black';
   const pickerTheme = themed ? createPickerSelectStyles(isDarkMode) : pickerSelectStyles;

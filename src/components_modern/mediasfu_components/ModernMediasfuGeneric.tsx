@@ -3,6 +3,7 @@ import MediasfuGeneric, { MediasfuGenericOptions } from '../../components/medias
 import type { PreJoinPageOptions } from '../../components/miscComponents/PreJoinPage';
 import type { WelcomePageOptions } from '../../components/miscComponents/WelcomePage';
 import { ModernPreJoinPage } from '../misc_components/ModernPreJoinPage';
+import { RoomFormPage } from './RoomForm';
 import { createModernReactNativeOverrides } from '../modernOverrides';
 
 export interface ModernMediasfuGenericOptions extends MediasfuGenericOptions {
@@ -11,6 +12,10 @@ export interface ModernMediasfuGenericOptions extends MediasfuGenericOptions {
 
 const defaultModernPreJoinPage = (options: PreJoinPageOptions | WelcomePageOptions): React.ReactNode => (
   <ModernPreJoinPage {...(options as PreJoinPageOptions)} />
+);
+
+const formWithConfig = (options: PreJoinPageOptions | WelcomePageOptions): React.ReactNode => (
+  <RoomFormPage {...(options as PreJoinPageOptions)} />
 );
 
 export const ModernMediasfuGeneric: React.FC<ModernMediasfuGenericOptions> = ({
@@ -27,7 +32,7 @@ export const ModernMediasfuGeneric: React.FC<ModernMediasfuGenericOptions> = ({
   return (
     <MediasfuGeneric
       {...props}
-      PrejoinPage={PrejoinPage ?? defaultModernPreJoinPage}
+      PrejoinPage={PrejoinPage ?? (useModernUI && props.config ? formWithConfig : defaultModernPreJoinPage)}
       uiOverrides={modernOverrides}
     />
   );

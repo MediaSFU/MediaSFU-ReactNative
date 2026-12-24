@@ -3,6 +3,7 @@ import {
   Modal, Platform, Pressable, StyleSheet, Text, View, useColorScheme,
 } from 'react-native';
 import type { ScreenAudioChoice } from '../../consumers/screenAudio';
+import { paint } from '../../components_modern/core/roomColors';
 
 export interface ScreenAudioPromptOptions {
   /** Called once with the user's answer: `audio`, `video` (screen only) or `null` (cancelled). */
@@ -29,14 +30,14 @@ export type ScreenAudioPromptType = (options: ScreenAudioPromptOptions) => JSX.E
 // Slate surfaces and a teal accent (the Modern UI's neutral palette).
 const palette = (dark: boolean) => (dark
   ? {
-    scrim: 'rgba(2, 6, 23, 0.62)', panel: 'rgba(15, 23, 42, 0.96)', border: 'rgba(148, 163, 184, 0.18)',
-    text: '#f1f5f9', muted: '#94a3b8', tile: 'rgba(30, 41, 59, 0.85)', tileBorder: 'rgba(148, 163, 184, 0.16)',
-    accent: '#2dd4bf', accentSoft: 'rgba(45, 212, 191, 0.14)', accentLine: 'rgba(45, 212, 191, 0.55)',
+    scrim: paint('rgba(2, 6, 23, 0.62)'), panel: paint('rgba(15, 23, 42, 0.96)'), border: 'rgba(148, 163, 184, 0.18)',
+    text: '#f1f5f9', muted: '#94a3b8', tile: paint('rgba(30, 41, 59, 0.85)'), tileBorder: 'rgba(148, 163, 184, 0.16)',
+    accent: paint('#2dd4bf'), accentSoft: paint('rgba(45, 212, 191, 0.14)'), accentLine: paint('rgba(45, 212, 191, 0.55)'),
     onAccent: '#042f2e',
   }
   : {
-    scrim: 'rgba(15, 23, 42, 0.38)', panel: '#ffffff', border: 'rgba(15, 23, 42, 0.08)',
-    text: '#0f172a', muted: '#64748b', tile: '#f8fafc', tileBorder: 'rgba(15, 23, 42, 0.08)',
+    scrim: paint('rgba(15, 23, 42, 0.38)'), panel: '#ffffff', border: paint('rgba(15, 23, 42, 0.08)'),
+    text: '#0f172a', muted: '#64748b', tile: '#f8fafc', tileBorder: paint('rgba(15, 23, 42, 0.08)'),
     accent: '#0d9488', accentSoft: 'rgba(13, 148, 136, 0.09)', accentLine: 'rgba(13, 148, 136, 0.5)',
     onAccent: '#ffffff',
   });

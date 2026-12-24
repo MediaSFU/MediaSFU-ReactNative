@@ -12,6 +12,8 @@ export const modernLightColors = {
   textMuted: '#475569',
   invertedText: '#ffffff',
   accent: '#2563eb',
+  accentFill: '#2563eb',
+  onAccent: '#ffffff',
   accentSoft: 'rgba(37, 99, 235, 0.12)',
   accentAlt: '#0f766e',
   danger: '#dc2626',
@@ -33,6 +35,8 @@ export const modernDarkColors = {
   textMuted: '#cbd5e1',
   invertedText: '#ffffff',
   accent: '#60a5fa',
+  accentFill: '#60a5fa',
+  onAccent: '#ffffff',
   accentSoft: 'rgba(96, 165, 250, 0.18)',
   accentAlt: '#2dd4bf',
   danger: '#f87171',
@@ -44,11 +48,22 @@ export const modernDarkColors = {
 
 export const modernColors = modernLightColors;
 
+const OUR_LIGHT_PAGE = modernLightColors.roomBackground;
+
+/** True when `color` is the light page that `config.colors.background` gave the room. */
+const isYourLightPage = (color: string): boolean => {
+  const page = modernLightColors.roomBackground;
+  if (page === OUR_LIGHT_PAGE) return false;
+  const rgb = [1, 3, 5].map((at) => parseInt(page.slice(at, at + 2), 16)).join(', ');
+  return color.includes(rgb) || color.toLowerCase() === page.toLowerCase();
+};
+
 export const resolveIsDarkMode = (props?: { isDarkMode?: boolean; parameters?: any }): boolean => (
   props?.isDarkMode ?? props?.parameters?.isDarkModeValue ?? (
     typeof (props as any)?.backgroundColor === 'string' &&
     (((props as any).backgroundColor.includes('248, 250, 252')) ||
-      ((props as any).backgroundColor.includes('217, 227, 234')))
+      ((props as any).backgroundColor.includes('217, 227, 234')) ||
+      isYourLightPage((props as any).backgroundColor))
       ? false
       : true
   )

@@ -20,6 +20,7 @@ import {
 	getModernSidePanelStyle,
 	resolveIsDarkMode,
 } from '../core/modernTheme';
+import { paint } from '../core/roomColors';
 import { createThemedPickerSelectStyles, getModalBodyTheme } from '../core/modalBodyTheme';
 
 type ModernEventRenderMode = 'modal' | 'sidebar' | 'inline';
@@ -199,12 +200,12 @@ export const ModernEventSettingsModal: React.FC<ModernEventSettingsModalProps> =
 					style={({ pressed }) => [
 						styles.primaryButton,
 						{
-							backgroundColor: pressed ? colors.accentAlt : colors.accent,
+							backgroundColor: pressed ? colors.accentAlt : colors.accentFill,
 							borderColor: pressed ? colors.accentAlt : colors.accent,
 						},
 					]}
 				>
-					<Text style={[styles.primaryButtonText, { color: colors.invertedText }]}>Save</Text>
+					<Text style={[styles.primaryButtonText, { color: colors.onAccent }]}>Save</Text>
 				</Pressable>
 			</View>
 		</View>
@@ -223,7 +224,7 @@ export const ModernEventSettingsModal: React.FC<ModernEventSettingsModalProps> =
 	const overlayStyle = [
 		styles.modalContainer,
 		useDesktopSidePanel ? styles.desktopSidebarContainer : getModalPosition({ position }),
-		{ backgroundColor: useDesktopSidePanel ? 'rgba(15, 23, 42, 0.14)' : 'rgba(15, 23, 42, 0.28)' },
+		{ backgroundColor: useDesktopSidePanel ? paint('rgba(15, 23, 42, 0.14)') : paint('rgba(15, 23, 42, 0.28)') },
 	];
 
 	const shellStyle = [

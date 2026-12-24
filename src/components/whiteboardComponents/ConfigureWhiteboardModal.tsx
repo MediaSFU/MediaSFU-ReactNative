@@ -10,8 +10,10 @@ import {
 import { handleStartWhiteboard as sharedHandleStartWhiteboard, handleStopWhiteboard as sharedHandleStopWhiteboard } from 'mediasfu-shared';
 import { getModalPosition } from '../../methods/utils/getModalPosition';
 import { getModalBodyTheme } from '../../components_modern/core/modalBodyTheme';
+import { paint, paintStyles } from '../../components_modern/core/roomColors';
 
 const ConfigureWhiteboardModal = (props: any) => {
+  const styles = paintStyles(sheet);
   const {
     isConfigureWhiteboardModalVisible,
     isVisible,
@@ -176,7 +178,7 @@ const ConfigureWhiteboardModal = (props: any) => {
     ? isDarkMode
       ? '#020617'
       : '#f8fafc'
-    : '#1e293b');
+    : paint('#1e293b'));
 
   const renderEmptyState = (label: string) => (
     <View style={[styles.emptyState, { borderColor: theme.borderColor, backgroundColor: theme.rowBackgroundColor }]}>
@@ -401,7 +403,7 @@ const ConfigureWhiteboardModal = (props: any) => {
     : defaultContainer;
 };
 
-const styles = StyleSheet.create({
+const sheet = StyleSheet.create({
   container: {
     backgroundColor: '#1e293b',
     width: '100%',

@@ -1,11 +1,13 @@
 import React from 'react';
 import Pagination, { PaginationOptions } from '../../components/displayComponents/Pagination';
 import { getModernColors, resolveIsDarkMode } from '../core/modernTheme';
+import { useRoomLook } from '../core/roomLook';
 
 export type ModernPaginationOptions = PaginationOptions & { isDarkMode?: boolean };
 
 export const ModernPagination: React.FC<ModernPaginationOptions> = (props) => {
-  const colors = getModernColors(resolveIsDarkMode(props));
+  const look = useRoomLook();
+  const colors = getModernColors(look?.isDarkMode ?? resolveIsDarkMode(props));
 
   return (
     <Pagination
@@ -13,7 +15,7 @@ export const ModernPagination: React.FC<ModernPaginationOptions> = (props) => {
       backgroundColor={props.backgroundColor ?? 'transparent'}
       activePageStyle={[
         {
-          backgroundColor: colors.accent,
+          backgroundColor: colors.accentFill,
           borderRadius: 999,
         },
         props.activePageStyle,

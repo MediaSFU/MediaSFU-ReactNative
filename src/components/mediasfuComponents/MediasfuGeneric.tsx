@@ -1,7 +1,13 @@
-import { hintOnce, type OnPreJoinErrorType } from 'mediasfu-shared';
+import { getRoomReadiness, hintOnce, reportPreJoinError, type OnPreJoinErrorType } from 'mediasfu-shared';
 import React, { useEffect, useState, useRef } from 'react';
-import { Text, View, Pressable, Platform, Dimensions, StatusBar, StyleSheet } from 'react-native';
+import { BackHandler, Text, View, Pressable, Platform, Dimensions, StatusBar, StyleSheet } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
+import { applyRoomColors, paint, releaseRoomColors } from '../../components_modern/core/roomColors';
+import { RoomLookContext } from '../../components_modern/core/roomLook';
+import { getModernColors } from '../../components_modern/core/modernTheme';
+import { KeyboardSpace, RoomFrame } from '../../components_modern/core/RoomFrame';
+import { checkRoomConfig, withoutHidden } from '../../components_modern/mediasfu_components/roomConfig';
+import type { RoomConfig } from '../../components_modern/mediasfu_components/roomConfig';
 import { getStatusBarHeight } from 'react-native-status-bar-height';
 import FontAwesome5 from 'react-native-vector-icons/FontAwesome5';
 import { request, PERMISSIONS, RESULTS } from 'react-native-permissions';
@@ -341,6 +347,8 @@ type NativeSidebarContent =
   | 'screenboard';
 
 export type MediasfuGenericOptions = {
+  /** Logo, colors, hidden buttons, theme, and what is on at the start: `{ hide: ['record'], colors: { accent: '#0f766e' } }`. */
+  config?: RoomConfig;
   /**
    * The first page. Pass `PreJoinPage` for the Create / Join form. The default, `WelcomePage`, asks for the token of an
    * existing room and reads neither your key nor your own create and join functions. `ModernMediasfuGeneric` has the form.
@@ -540,6 +548,7 @@ export type MediasfuGenericOptions = {
  * ```
  */
 const MediasfuGeneric: React.FC<MediasfuGenericOptions> = ({
+  config,
   PrejoinPage = WelcomePage,
   localLink = '',
   connectMediaSFU = true,
@@ -547,7 +556,7 @@ const MediasfuGeneric: React.FC<MediasfuGenericOptions> = ({
   useLocalUIMode = false,
   seedData = {},
   useSeed = false,
-  imgSrc = 'https://mediasfu.com/images/logo192.png',
+  imgSrc = typeof config?.logo === 'string' ? config.logo : 'https://mediasfu.com/images/logo192.png',
   sourceParameters,
   updateSourceParameters,
   onMediaChanged,
@@ -571,16 +580,35 @@ const MediasfuGeneric: React.FC<MediasfuGenericOptions> = ({
   useModernUI = true,
   uiOverrides: providedUIOverrides,
 }) => {
-  const [isDarkMode, setIsDarkMode] = useState<boolean>(true);
+  const [isDarkMode, setIsDarkMode] = useState<boolean>(config?.theme !== 'light');
+  const hidden = config?.hide;
+  const colorsOf = useRef({});
+  const usesRoomColors = useRef(false);
+  if (config?.colors || usesRoomColors.current) {
+    // Before anything draws. A room without colors never touches the palette.
+    usesRoomColors.current = Boolean(config?.colors);
+    applyRoomColors(config?.colors, colorsOf.current);
+  }
+  useEffect(() => {
+    if (usesRoomColors.current) applyRoomColors(config?.colors, colorsOf.current);
+    return () => releaseRoomColors(colorsOf.current);
+  }, []);
+  useEffect(() => checkRoomConfig(config), [config]);
+  // Only a room with `config` and our screens gets the new look; every other room stays as it is.
+  const look = React.useMemo(
+    () => (config && (returnUI || renderUIExternally) ? { isDarkMode, logo: config.logo } : null),
+    [Boolean(config), returnUI, renderUIExternally, isDarkMode, config?.logo],
+  );
   const updateIsDarkMode = (value: boolean) => setIsDarkMode(value);
   const themedSurfaceColor = React.useMemo(
-    () => (isDarkMode ? 'rgba(15, 23, 42, 0.98)' : 'rgba(248, 250, 252, 0.98)'),
-    [isDarkMode],
+    () => paint(isDarkMode ? 'rgba(15, 23, 42, 0.98)' : 'rgba(248, 250, 252, 0.98)'),
+    [isDarkMode, config?.colors?.accent, config?.colors?.background],
   );
   const themedMenuColor = React.useMemo(
-    () => (isDarkMode ? 'rgba(15, 23, 42, 0.98)' : 'rgba(248, 250, 252, 0.98)'),
-    [isDarkMode],
+    () => paint(isDarkMode ? 'rgba(15, 23, 42, 0.98)' : 'rgba(248, 250, 252, 0.98)'),
+    [isDarkMode, config?.colors?.accent, config?.colors?.background],
   );
+  const themedPageColor = getModernColors(isDarkMode).roomBackground;
   const neutralControlIconColor = isDarkMode ? '#f8fafc' : '#0f172a';
   const [windowWidth, setWindowWidth] = useState<number>(
     containerDimensions?.width ?? Dimensions.get('window').width,
@@ -897,6 +925,7 @@ const MediasfuGeneric: React.FC<MediasfuGenericOptions> = ({
     } catch (error) {
       // Handle and log errors during the joinRoom process
       console.log('error', error);
+      if (failJoin((error as Error | undefined)?.message)) return null;
       throw new Error(
         'Failed to join the room. Please check your connection and try again.',
       );
@@ -917,7 +946,26 @@ const MediasfuGeneric: React.FC<MediasfuGenericOptions> = ({
   const cameBack = useRef(false);
   if (validated) cameBack.current = false;
   else if (wasInRoom.current) cameBack.current = true;
-  const waits = cameBack.current && (Boolean(onRoomEnded) || noUIPreJoinOptions?.action === 'create');
+  // After a failed join, too: trying again is for the person or the app to decide.
+  const joinFailed = useRef(false);
+  if (validated) joinFailed.current = false;
+  const waits = joinFailed.current || (cameBack.current && (Boolean(onRoomEnded) || noUIPreJoinOptions?.action === 'create'));
+  /** This person never was in the room: that is a failed join, not the end of a call. */
+  const failJoin = (reason?: string) => {
+    if (localLink || !onPreJoinError) return false;
+    if (joinFailed.current) return true;
+    const message = reason || 'Failed to join the room. Please check your connection and try again.';
+    joinFailed.current = true;
+    wasInRoom.current = false;
+    socket.current?.off?.('disconnect');
+    socket.current?.disconnect?.();
+    roomName.current = ''; // the room's clock stops by this
+    setValidated(false);
+    updateIsLoadingModalVisible(false);
+    reportPreJoinError({ action: 'join', message }, { returnUI, onPreJoinError });
+    showAlert?.({ message, type: 'danger', duration: 3000 });
+    return true;
+  };
   useEffect(() => {
     if (validated) {
       wasInRoom.current = true;
@@ -4955,10 +5003,72 @@ const MediasfuGeneric: React.FC<MediasfuGenericOptions> = ({
       defaultContent
     );
 
+  // config.start: once, when the room can carry media, and only what this person may turn on without asking.
+  const startsWith = useRef(config?.start);
+  startsWith.current = config?.start;
+  useEffect(() => {
+    if (!validated || useLocalUIMode || !(startsWith.current?.microphone || startsWith.current?.camera)) return undefined;
+    let stopped = false;
+    let tries = 0;
+    const allowed = async (kind: 'audioSetting' | 'videoSetting') =>
+      islevel.current === '2' ||
+      (await checkPermission({
+        permissionType: kind,
+        audioSetting: audioSetting.current,
+        videoSetting: videoSetting.current,
+        screenshareSetting: screenshareSetting.current,
+        chatSetting: chatSetting.current,
+        permissionConfig: currentParamsReaderRef.current().permissionConfig,
+        participantLevel: islevel.current,
+      })) === 0;
+    const timer = setInterval(async () => {
+      tries += 1;
+      const parameters = () => currentParamsReaderRef.current();
+      if (tries > 150) clearInterval(timer);
+      if (!getRoomReadiness({ parameters: parameters() as any }).ready) return;
+      clearInterval(timer);
+      const first = startsWith.current;
+      try {
+        if (!stopped && first?.microphone && !audioAlreadyOn.current && (await allowed('audioSetting'))) {
+          await clickAudio({ parameters: parameters() });
+        }
+        if (!stopped && first?.camera && !videoAlreadyOn.current && (await allowed('videoSetting'))) {
+          await clickVideo({ parameters: parameters() });
+        }
+      } catch (error) {
+        console.warn('[MediaSFU] config.start could not turn on the microphone or camera.', error);
+      }
+    }, 400);
+    return () => {
+      stopped = true;
+      clearInterval(timer);
+    };
+  }, [validated]);
+
+  // Android's back button closes what is open; in the room itself it asks before leaving. Windows close by themselves.
+  const goBack = useRef<() => boolean>(() => false);
+  goBack.current = () => {
+    if (!look || !validated) return false;
+    if (activeSidebarContent !== 'none') {
+      if (sidebarNavigationStack.length) sidebarNavigateBack();
+      else closeSidebar();
+      return true;
+    }
+    if (hidden?.includes('leave')) return false;
+    updateIsConfirmExitModalVisible(true);
+    return true;
+  };
+  useEffect(() => {
+    if (Platform.OS !== 'android' || !config) return undefined;
+    const back = BackHandler.addEventListener('hardwareBackPress', () => goBack.current());
+    return () => back.remove();
+  }, [Boolean(config)]);
+
   const recordButton = [
     // recording button (to launch recording modal)
     // Replace or remove any of the buttons as you wish
     {
+      part: 'record',
       icon: 'record-vinyl',
       text: 'Record',
       onPress: () => {
@@ -4996,6 +5106,7 @@ const MediasfuGeneric: React.FC<MediasfuGenericOptions> = ({
     // Refer to ControlButtonsAltComponent for more details on how to add custom buttons
 
     {
+      part: 'record',
       // name: 'Pause',
       icon: 'play-circle',
       active: recordPaused.current === false,
@@ -5010,6 +5121,7 @@ const MediasfuGeneric: React.FC<MediasfuGenericOptions> = ({
       show: true,
     },
     {
+      part: 'record',
       // name: 'Stop',
       icon: 'stop-circle',
       active: false,
@@ -5023,6 +5135,7 @@ const MediasfuGeneric: React.FC<MediasfuGenericOptions> = ({
       show: true,
     },
     {
+      part: 'record',
       // name: 'Timer',
       customComponent: (
         <View
@@ -5048,6 +5161,7 @@ const MediasfuGeneric: React.FC<MediasfuGenericOptions> = ({
       show: true,
     },
     {
+      part: 'record',
       // name: 'Status',
       icon: 'dot-circle',
       active: false,
@@ -5057,6 +5171,7 @@ const MediasfuGeneric: React.FC<MediasfuGenericOptions> = ({
       show: true,
     },
     {
+      part: 'record',
       // name: 'Settings',
       icon: 'cog',
       active: false,
@@ -5094,6 +5209,7 @@ const MediasfuGeneric: React.FC<MediasfuGenericOptions> = ({
     // Refer to customButtons for more details on how to add custom buttons
 
     {
+      part: 'theme',
       icon: isDarkMode ? 'sun' : 'moon',
       text: isDarkMode ? 'Light Mode' : 'Dark Mode',
       action: () => updateIsDarkMode(!isDarkMode),
@@ -5101,6 +5217,7 @@ const MediasfuGeneric: React.FC<MediasfuGenericOptions> = ({
     },
 
     {
+      part: 'record',
       icon: 'record-vinyl',
       text: 'Record',
       action: () => {
@@ -5124,6 +5241,7 @@ const MediasfuGeneric: React.FC<MediasfuGenericOptions> = ({
       show: !showRecordButtons && islevel.current === '2',
     },
     {
+      part: 'record',
       customComponent: (
         <ControlButtonsAlt
           buttons={recordButtons}
@@ -5137,6 +5255,7 @@ const MediasfuGeneric: React.FC<MediasfuGenericOptions> = ({
       },
     },
     {
+      part: 'eventSettings',
       icon: 'cog', // Use any Font Awesome 5 icon here
       text: 'Event Settings',
       action: () => {
@@ -5150,6 +5269,7 @@ const MediasfuGeneric: React.FC<MediasfuGenericOptions> = ({
       show: islevel.current === '2',
     },
     {
+      part: 'requests',
       icon: 'users',
       text: 'Requests',
       action: () => {
@@ -5168,6 +5288,7 @@ const MediasfuGeneric: React.FC<MediasfuGenericOptions> = ({
             ?.value === true),
     },
     {
+      part: 'waiting',
       icon: 'clock',
       text: 'Waiting',
       action: () => {
@@ -5186,6 +5307,7 @@ const MediasfuGeneric: React.FC<MediasfuGenericOptions> = ({
             ?.value === true),
     },
     {
+      part: 'coHost',
       icon: 'user-plus',
       text: 'Co-host',
       action: () => {
@@ -5199,6 +5321,7 @@ const MediasfuGeneric: React.FC<MediasfuGenericOptions> = ({
       show: islevel.current === '2',
     },
     {
+      part: 'devices',
       icon: 'tools',
       text: 'Set Media',
       action: () => {
@@ -5217,6 +5340,7 @@ const MediasfuGeneric: React.FC<MediasfuGenericOptions> = ({
       show: true,
     },
     {
+      part: 'panelists',
       icon: 'user-tie',
       text: 'Panelists',
       action: () => {
@@ -5229,6 +5353,7 @@ const MediasfuGeneric: React.FC<MediasfuGenericOptions> = ({
       show: eventType.current === 'webinar' && islevel.current === '2',
     },
     {
+      part: 'permissions',
       icon: 'user-shield',
       text: 'Permissions',
       action: () => {
@@ -5241,6 +5366,7 @@ const MediasfuGeneric: React.FC<MediasfuGenericOptions> = ({
       show: islevel.current === '2',
     },
     {
+      part: 'translation',
       icon: 'globe',
       text: 'Translation',
       action: () => {
@@ -5250,6 +5376,7 @@ const MediasfuGeneric: React.FC<MediasfuGenericOptions> = ({
       show: translationSupportedState,
     },
     {
+      part: 'whiteboard',
       icon: 'pen',
       text: 'Whiteboard',
       action: () => {
@@ -5262,6 +5389,7 @@ const MediasfuGeneric: React.FC<MediasfuGenericOptions> = ({
       show: islevel.current === '2',
     },
     {
+      part: 'display',
       icon: 'desktop',
       text: 'Display',
       action: () => {
@@ -5276,6 +5404,7 @@ const MediasfuGeneric: React.FC<MediasfuGenericOptions> = ({
       show: true,
     },
     {
+      part: 'polls',
       icon: 'poll',
       text: 'Poll',
       action: () => {
@@ -5290,6 +5419,7 @@ const MediasfuGeneric: React.FC<MediasfuGenericOptions> = ({
     },
 
     {
+      part: 'breakoutRooms',
       icon: 'user-friends',
       text: 'Breakout Rooms',
       action: () => {
@@ -5311,6 +5441,7 @@ const MediasfuGeneric: React.FC<MediasfuGenericOptions> = ({
     // Refer to ControlButtonsComponentTouch.js for more details on how to add custom buttons
 
     {
+      part: 'theme',
       // theme toggle button
       customComponent: (
         <FontAwesome5 name={isDarkMode ? 'sun' : 'moon'} size={24} color={neutralControlIconColor} solid />
@@ -5320,6 +5451,7 @@ const MediasfuGeneric: React.FC<MediasfuGenericOptions> = ({
     },
 
     {
+      part: 'people',
       // users button
       icon: 'users',
       active: true,
@@ -5341,6 +5473,7 @@ const MediasfuGeneric: React.FC<MediasfuGenericOptions> = ({
     },
 
     {
+      part: 'invite',
       // share button
       icon: 'share-alt',
       active: true,
@@ -5358,6 +5491,7 @@ const MediasfuGeneric: React.FC<MediasfuGenericOptions> = ({
       show: true,
     },
     {
+      part: 'chat',
       customComponent: (
         <View style={{ position: 'relative' }}>
           {/* Your icon */}
@@ -5404,6 +5538,7 @@ const MediasfuGeneric: React.FC<MediasfuGenericOptions> = ({
       },
     },
     {
+      part: 'camera',
       // switch camera button
       icon: 'sync',
       active: true,
@@ -5420,6 +5555,7 @@ const MediasfuGeneric: React.FC<MediasfuGenericOptions> = ({
       show: islevel.current === '2',
     },
     {
+      part: 'camera',
       name: showButtonLabels ? (videoActive ? 'Video Off' : 'Video On') : undefined,
       icon: 'video-slash',
       alternateIcon: 'video',
@@ -5437,6 +5573,7 @@ const MediasfuGeneric: React.FC<MediasfuGenericOptions> = ({
       inActiveColor: 'red',
     },
     {
+      part: 'microphone',
       name: showButtonLabels ? (micActive ? 'Mute' : 'Unmute') : undefined,
       icon: 'microphone-slash',
       alternateIcon: 'microphone',
@@ -5454,6 +5591,7 @@ const MediasfuGeneric: React.FC<MediasfuGenericOptions> = ({
       show: islevel.current === '2',
     },
     {
+      part: 'leave',
       // name: 'End Call',
       icon: 'phone',
       active: endCallActive,
@@ -5467,6 +5605,7 @@ const MediasfuGeneric: React.FC<MediasfuGenericOptions> = ({
       show: true,
     },
     {
+      part: 'leave',
       // name: 'End Call',
       icon: 'phone',
       active: endCallActive,
@@ -5485,6 +5624,7 @@ const MediasfuGeneric: React.FC<MediasfuGenericOptions> = ({
     // Refer to ControlButtonsComponentTouch.js for more details on how to add custom buttons
 
     {
+      part: 'invite',
       // share button
       icon: 'share-alt',
       active: true,
@@ -5502,6 +5642,7 @@ const MediasfuGeneric: React.FC<MediasfuGenericOptions> = ({
       show: true,
     },
     {
+      part: 'chat',
       customComponent: (
         <View style={{ position: 'relative' }}>
           {/* Your icon */}
@@ -5549,6 +5690,7 @@ const MediasfuGeneric: React.FC<MediasfuGenericOptions> = ({
       show: true,
     },
     {
+      part: 'camera',
       // switch camera button
       icon: 'sync',
       active: true,
@@ -5566,6 +5708,7 @@ const MediasfuGeneric: React.FC<MediasfuGenericOptions> = ({
     },
 
     {
+      part: 'camera',
       name: showButtonLabels ? (videoActive ? 'Video Off' : 'Video On') : undefined,
       icon: 'video-slash',
       alternateIcon: 'video',
@@ -5584,6 +5727,7 @@ const MediasfuGeneric: React.FC<MediasfuGenericOptions> = ({
     },
 
     {
+      part: 'microphone',
       name: showButtonLabels ? (micActive ? 'Mute' : 'Unmute') : undefined,
       icon: 'microphone-slash',
       alternateIcon: 'microphone',
@@ -5602,6 +5746,7 @@ const MediasfuGeneric: React.FC<MediasfuGenericOptions> = ({
     },
 
     {
+      part: 'leave',
       // name: 'End Call',
       icon: 'phone',
       active: endCallActive,
@@ -5623,6 +5768,7 @@ const MediasfuGeneric: React.FC<MediasfuGenericOptions> = ({
     // Refer to ControlButtonsComponent.js for more details on how to add custom buttons
 
     {
+      part: 'microphone',
       name: showButtonLabels ? (micActive ? 'Mute' : 'Unmute') : undefined,
       icon: 'microphone-slash',
       alternateIcon: 'microphone',
@@ -5642,6 +5788,7 @@ const MediasfuGeneric: React.FC<MediasfuGenericOptions> = ({
     },
 
     {
+      part: 'camera',
       name: showButtonLabels ? (videoActive ? 'Video Off' : 'Video On') : undefined,
       icon: 'video-slash',
       alternateIcon: 'video',
@@ -5660,6 +5807,7 @@ const MediasfuGeneric: React.FC<MediasfuGenericOptions> = ({
       show: true,
     },
     {
+      part: 'screenShare',
       name: showButtonLabels ? (screenShareActive ? 'Stop Share' : 'Share Screen') : undefined,
       color: neutralControlIconColor,
       customComponent: (
@@ -5698,6 +5846,7 @@ const MediasfuGeneric: React.FC<MediasfuGenericOptions> = ({
       show: true,
     },
     {
+      part: 'leave',
       name: showButtonLabels ? 'End' : undefined,
       icon: 'phone',
       active: endCallActive,
@@ -5713,6 +5862,7 @@ const MediasfuGeneric: React.FC<MediasfuGenericOptions> = ({
       show: true,
     },
     {
+      part: 'people',
       name: showButtonLabels ? 'People' : undefined,
       icon: 'users',
       active: participantsActive,
@@ -5734,6 +5884,7 @@ const MediasfuGeneric: React.FC<MediasfuGenericOptions> = ({
       show: true,
     },
     {
+      part: 'menu',
       customComponent: (
         <View style={{ position: 'relative' }}>
           <FontAwesome5 name="bars" size={24} color={isDarkMode ? 'white' : 'black'} />
@@ -5781,6 +5932,7 @@ const MediasfuGeneric: React.FC<MediasfuGenericOptions> = ({
       show: true,
     },
     {
+      part: 'chat',
       customComponent: (
         <View style={{ position: 'relative' }}>
           {/* Your icon */}
@@ -5837,6 +5989,7 @@ const MediasfuGeneric: React.FC<MediasfuGenericOptions> = ({
           ...(islevel.current === '2'
             ? [
                 {
+                  part: 'record',
                   icon: 'record-vinyl',
                   active: recordStarted.current && !recordStopped.current,
                   name: showButtonLabels
@@ -5858,6 +6011,7 @@ const MediasfuGeneric: React.FC<MediasfuGenericOptions> = ({
               ]
             : []),
           {
+            part: 'devices',
             icon: 'cog',
             active: false,
             name: showButtonLabels ? 'Media' : undefined,
@@ -5871,6 +6025,7 @@ const MediasfuGeneric: React.FC<MediasfuGenericOptions> = ({
             show: true,
           },
           {
+            part: 'display',
             icon: 'th-large',
             active: false,
             name: showButtonLabels ? 'Display' : undefined,
@@ -5886,6 +6041,7 @@ const MediasfuGeneric: React.FC<MediasfuGenericOptions> = ({
           ...((islevel.current === '2' || youAreCoHost.current)
             ? [
                 {
+                  part: 'requests',
                   customComponent: (
                     <View style={{ position: 'relative' }}>
                       <FontAwesome5 name="hand-paper" size={24} color={neutralControlIconColor} />
@@ -5929,6 +6085,7 @@ const MediasfuGeneric: React.FC<MediasfuGenericOptions> = ({
           ...((islevel.current === '2' || polls.current.length > 0)
             ? [
                 {
+                  part: 'polls',
                   icon: 'poll',
                   active: false,
                   name: showButtonLabels ? 'Polls' : undefined,
@@ -5946,6 +6103,7 @@ const MediasfuGeneric: React.FC<MediasfuGenericOptions> = ({
           ...(islevel.current === '2'
             ? [
                 {
+                  part: 'breakoutRooms',
                   icon: 'object-ungroup',
                   active: false,
                   name: showButtonLabels ? 'Rooms' : undefined,
@@ -5993,7 +6151,8 @@ const MediasfuGeneric: React.FC<MediasfuGenericOptions> = ({
             backgroundColor={themedMenuColor}
             isVisible={isMenuModalVisible}
             onClose={closeSidebar}
-            customButtons={customMenuButtons}
+            customButtons={withoutHidden(customMenuButtons, hidden)}
+            {...(hidden?.includes('invite') ? { shareButtons: false } : {})}
             roomName={roomName.current}
             adminPasscode={adminPasscode.current}
             islevel={islevel.current}
@@ -6354,15 +6513,19 @@ const MediasfuGeneric: React.FC<MediasfuGenericOptions> = ({
             ...(shouldAttachSidebar && measuredControlBarHeightPx > 0
               ? {
                   height:
-                    Dimensions.get('window').height - measuredControlBarHeightPx,
+                    (look ? windowHeight : Dimensions.get('window').height) - measuredControlBarHeightPx,
                   maxHeight:
-                    Dimensions.get('window').height - measuredControlBarHeightPx,
+                    (look ? windowHeight : Dimensions.get('window').height) - measuredControlBarHeightPx,
                 }
               : {}),
             backgroundColor: themedSurfaceColor,
             borderColor: panelBorderColor,
             borderLeftColor: panelBorderColor,
           },
+          // On a phone a panel takes the whole stage; the buttons stay in reach below it.
+          look && !shouldAttachSidebar && windowWidth < 600
+            ? { width: windowWidth, top: 0, right: 0, bottom: eventType.current === 'webinar' || eventType.current === 'conference' ? measuredControlBarHeightPx : 0, borderRadius: 0, borderWidth: 0, backgroundColor: themedPageColor }
+            : null,
         ]}
       >
         {hasBackTarget && (
@@ -6410,7 +6573,7 @@ const MediasfuGeneric: React.FC<MediasfuGenericOptions> = ({
             </Pressable>
           </View>
         )}
-        <View style={nativeSidebarStyles.body}>{renderSidebarContent()}</View>
+        <View style={nativeSidebarStyles.body}>{look ? <KeyboardSpace>{renderSidebarContent()}</KeyboardSpace> : renderSidebarContent()}</View>
       </View>
     );
   };
@@ -6893,6 +7056,7 @@ const MediasfuGeneric: React.FC<MediasfuGenericOptions> = ({
       ) {
         // join local room only
         if (!roomData.current) {
+          if (failJoin(data?.reason)) return;
           updateIsLoadingModalVisible(false);
           showAlert?.({
             message: data?.reason || 'Unable to complete room setup.',
@@ -6908,6 +7072,7 @@ const MediasfuGeneric: React.FC<MediasfuGenericOptions> = ({
 
       //might be a wrong room name or room is full or other error; check reason in data object if available
       // updateValidated(false);
+      if (failJoin(data?.reason)) return;
       try {
         if (showAlert) {
           showAlert({ message: data!.reason!, type: 'danger', duration: 3000 });
@@ -7967,20 +8132,22 @@ const MediasfuGeneric: React.FC<MediasfuGenericOptions> = ({
     const renderSurface = returnUI || forceVisible;
 
     return (
+    <RoomLookContext.Provider value={look}>
     <SafeAreaProvider
-      onLayout={handleContainerLayout}
-      style={{
+      onLayout={look ? undefined : handleContainerLayout}
+      style={look ? { flex: 1, backgroundColor: themedPageColor } : {
         marginTop: Platform.OS === 'ios' ? 0 : getStatusBarHeight(),
       }}
     >
-      <StatusBar
+    <RoomFrame look={look} inset={validated && !customComponent} onLayout={handleContainerLayout}>
+      {(!config || look) && <StatusBar
         animated
         hidden={false}
         networkActivityIndicatorVisible={true}
         translucent={true} // Keep this if you want the content to show behind the status bar
         backgroundColor="rgba(0, 0, 0, 0.2)"
-        barStyle="light-content"
-      />
+        barStyle={look && !isDarkMode ? 'dark-content' : 'light-content'}
+      />}
 
       {/* MainContainerComponent displays the room and controls */}
       {/* WelcomePage is for authentication of room credentials */}
@@ -8057,6 +8224,7 @@ const MediasfuGeneric: React.FC<MediasfuGenericOptions> = ({
               {/* MainGridComponent becomes the dominant grid view in conference event type when screenshare is active */}
 
               <MainGrid
+                {...(look ? { style: { borderWidth: 0 } } : {})}
                 height={componentSizes.current.mainHeight}
                 width={componentSizes.current.mainWidth}
                 backgroundColor={themedSurfaceColor}
@@ -8104,7 +8272,7 @@ const MediasfuGeneric: React.FC<MediasfuGenericOptions> = ({
                 />
 
                 <ControlButtonsTouch
-                  buttons={controlBroadcastButtons}
+                  buttons={withoutHidden(controlBroadcastButtons, hidden)}
                   position={'right'}
                   location={'bottom'}
                   direction={'vertical'}
@@ -8113,7 +8281,7 @@ const MediasfuGeneric: React.FC<MediasfuGenericOptions> = ({
 
                 {/* Button to launch recording modal */}
                 <ControlButtonsTouch
-                  buttons={recordButton}
+                  buttons={withoutHidden(recordButton, hidden)}
                   direction={'horizontal'}
                   showAspect={
                     eventType.current === 'broadcast' &&
@@ -8126,7 +8294,7 @@ const MediasfuGeneric: React.FC<MediasfuGenericOptions> = ({
 
                 {/* Buttons to control recording */}
                 <ControlButtonsTouch
-                  buttons={recordButtons}
+                  buttons={withoutHidden(recordButtons, hidden)}
                   direction={'horizontal'}
                   showAspect={
                     eventType.current === 'broadcast' &&
@@ -8139,7 +8307,7 @@ const MediasfuGeneric: React.FC<MediasfuGenericOptions> = ({
 
                 <ParticipantsCounterBadge
                   participantsCount={participantsCounter.current}
-                  position="bottomLeft"
+                  position={look ? "topRight" : "bottomLeft"}
                   showBadge={effectiveMainHeightWidth > 0}
                   isDarkMode={isDarkMode}
                 />
@@ -8148,6 +8316,7 @@ const MediasfuGeneric: React.FC<MediasfuGenericOptions> = ({
               {/* OthergridComponent shows the minor grid view - not used at all in broadcast event type */}
               {/* OthergridComponent becomes the dominant grid view in conference (the main grid only gets re-introduced during screenshare) and chat event types */}
               <OtherGrid
+                {...(look ? { style: { borderWidth: 0 } } : {})}
                 height={componentSizes.current.otherHeight}
                 width={componentSizes.current.otherWidth}
                 backgroundColor={themedSurfaceColor}
@@ -8203,7 +8372,7 @@ const MediasfuGeneric: React.FC<MediasfuGenericOptions> = ({
                 />
 
                 <ControlButtonsTouch
-                  buttons={controlChatButtons}
+                  buttons={withoutHidden(controlChatButtons, hidden)}
                   position={'right'}
                   location={'bottom'}
                   direction={'vertical'}
@@ -8241,6 +8410,7 @@ const MediasfuGeneric: React.FC<MediasfuGenericOptions> = ({
 
           {/* SubAspectComponent is used for webinar and conference events only to display fixed control buttons */}
           <SubAspect
+            {...(look && measuredControlBarHeightPx > 0 ? { style: { height: measuredControlBarHeightPx, width: '100%' } } : {})}
             backgroundColor={themedSurfaceColor}
             containerWidthFraction={1}
             showControls={
@@ -8254,7 +8424,7 @@ const MediasfuGeneric: React.FC<MediasfuGenericOptions> = ({
               style={nativeSidebarStyles.controlStripMeasureHost}
             >
               <ControlButtons
-                buttons={controlButtons}
+                buttons={withoutHidden(controlButtons, hidden)}
                 buttonColor={isDarkMode ? 'white' : 'black'} // Set the background color for buttons
                 buttonBackgroundColor={{
                   default: 'transparent',
@@ -8281,7 +8451,8 @@ const MediasfuGeneric: React.FC<MediasfuGenericOptions> = ({
             backgroundColor={themedMenuColor}
             isVisible={!shouldUseSidebar && isMenuModalVisible}
             onClose={() => updateIsMenuModalVisible(false)}
-            customButtons={customMenuButtons}
+            customButtons={withoutHidden(customMenuButtons, hidden)}
+            {...(hidden?.includes('invite') ? { shareButtons: false } : {})}
             roomName={roomName.current}
             adminPasscode={adminPasscode.current}
             islevel={islevel.current}
@@ -8624,7 +8795,9 @@ const MediasfuGeneric: React.FC<MediasfuGenericOptions> = ({
           />
         </>
       )}
+    </RoomFrame>
     </SafeAreaProvider>
+    </RoomLookContext.Provider>
     );
   }
 

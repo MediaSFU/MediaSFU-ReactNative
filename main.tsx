@@ -37,6 +37,13 @@ export * from './src/components/miscComponents/PreJoinPage';
 
 // Modern React Native UI surfaces
 export * from './src/components_modern/mediasfu_components/ModernMediasfuGeneric';
+export * from './src/components_modern/mediasfu_components/MediasfuRoom';
+export * from './src/components_modern/mediasfu_components/useMediasfuRoom';
+export { ROOM_PARTS, ROOM_PRESETS, roomServerFunctions } from './src/components_modern/mediasfu_components/roomConfig';
+export type { RoomConfig, RoomPart, RoomPreset, RoomServer } from './src/components_modern/mediasfu_components/roomConfig';
+export type { RoomStartOptions } from './src/components_modern/mediasfu_components/roomStart';
+export { applyRoomColors } from './src/components_modern/core/roomColors';
+export type { RoomColors } from './src/components_modern/core/roomColors';
 export * from './src/components_modern/mediasfu_components/ModernMediasfuGenericHead';
 export * from './src/components_modern/modernOverrides';
 export * from './src/components_modern/display_components/ModernLoadingModal';

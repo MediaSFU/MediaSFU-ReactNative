@@ -21,6 +21,7 @@ import {
 	getModernSidePanelStyle,
 	resolveIsDarkMode,
 } from '../core/modernTheme';
+import { paint } from '../core/roomColors';
 
 type ModernShareEventRenderMode = 'modal' | 'sidebar' | 'inline';
 
@@ -128,7 +129,7 @@ export const ModernShareEventModal: React.FC<ModernShareEventModalProps> = ({
 	const overlayStyle = [
 		styles.modalContainer,
 		useDesktopSidePanel ? styles.desktopSidebarContainer : getModalPosition({ position }),
-		{ backgroundColor: useDesktopSidePanel ? 'rgba(15, 23, 42, 0.14)' : 'rgba(15, 23, 42, 0.28)' },
+		{ backgroundColor: useDesktopSidePanel ? paint('rgba(15, 23, 42, 0.14)') : paint('rgba(15, 23, 42, 0.28)') },
 	];
 	const shellStyle = [
 		styles.modalShell,

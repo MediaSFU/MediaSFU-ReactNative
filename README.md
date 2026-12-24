@@ -149,10 +149,12 @@ Screen sharing and backgrounds need a little more: [their guide](docs/SCREEN_SHA
 
 | Goal | Start with |
 | --- | --- |
+| Ship a complete room in one line | `MediasfuRoom` |
 | Ship a complete room quickly | `MediasfuGeneric`, `MediasfuConference`, `MediasfuWebinar`, `MediasfuBroadcast`, or `MediasfuChat` |
 | Use the premium themed shell | `ModernMediasfuGeneric` |
 | Keep the room but brand selected surfaces | `uiOverrides`, `customVideoCard`, `customAudioCard`, and `customMiniCard` |
 | Replace the whole room shell | `customComponent` |
+| Your own screens, nothing to connect | `useMediasfuRoom()` |
 | Render and control everything yourself | `returnUI={false}` with `useMediasfuHeadless()` |
 | Move the standard UI around one headless engine | `ModernMediasfuGenericHead` |
 
@@ -164,37 +166,125 @@ surfaces. Backend policy still determines which features a participant may use.
 ## First working room
 
 ```tsx
-import { ModernMediasfuGeneric } from 'mediasfu-reactnative';
+import { MediasfuRoom } from 'mediasfu-reactnative';
 
 export default function App() {
   return (
-    <ModernMediasfuGeneric
-      credentials={{ apiUserName: 'your-api-username', apiKey: 'your-64-character-api-key' }}
-    />
+    <MediasfuRoom credentials={{ apiUserName: 'your-api-username', apiKey: 'your-64-character-api-key' }} />
   );
 }
 ```
 
-Use credentials only on your own device: they can be read out of an app. For MediaSFU Open,
-pass a device-reachable `localLink` instead.
+That is a complete room: the Create / Join form, video, chat, screen sharing and leave.
+
+**In your app, the key stays on your server.** Give the address of your two routes in place of `credentials`. With a
+name, the person goes straight in:
+
+```tsx
+<MediasfuRoom
+  preset="call"              // call, meeting, webinar, broadcast or audio
+  room="p12345678"           // leave it out to create a room
+  name="ava"                 // leave it out to show the form
+  server="https://your-app.com/api/mediasfu" // your routes, see the secure proxy below
+  config={{
+    logo: require('./logo.png'),
+    colors: { accent: '#0f766e', background: '#06121a' },
+    hide: ['record', 'polls'],
+    start: { microphone: true, camera: true },
+  }}
+  onError={(error) => console.warn(error.message)}
+  onEnded={() => navigation.navigate('ThankYou')}
+/>
+```
+
+Everything is optional, and your editor offers every value. `MediasfuRoom` also takes all options of
+`ModernMediasfuGeneric`, the room underneath it, such as `uiOverrides`. Rooms you already have keep working as they are.
+
+Give the room a whole screen. It keeps clear of the notch and the home bar by itself. On Android, the back button closes
+an open window first and asks before the person leaves the call.
+
+> **Credentials are for your own device only.** They can be read out of an app. See
+> [the secure proxy](#secure-createjoin-proxy-for-production).
+
+#### The address of your server while you build
+
+A phone needs the full address, `/api/mediasfu` alone is not enough. For a server on your own computer:
+
+| Your app runs on | `server` |
+| --- | --- |
+| The iPhone simulator | `http://localhost:3000/api/mediasfu` |
+| The Android emulator | `http://10.0.2.2:3000/api/mediasfu` |
+| A real phone in the same Wi-Fi | your computer's address, for example `http://192.168.1.20:3000/api/mediasfu` |
+
+Plain `http://` is for debug builds. A released app needs `https://`.
 
 ### The options you need first
 
-| You want to | Option |
-| --- | --- |
-| Try it on your own device | `credentials` |
-| Keep the key on your server | `createMediaSFURoom` and `joinMediaSFURoom`, both |
-| Skip the form: name and room come from your app | `noUIPreJoinOptions` with `autoProceedPreJoin` ([example](#skip-the-join-form)) |
-| Know why a room did not start | `onPreJoinError` |
-| Know when the call is over | `onRoomEnded` |
-| Show your own logo on the form | `imgSrc` |
-| Replace a button, a card or a window | `uiOverrides` |
-| Build every screen yourself | `returnUI={false}` with `useMediasfuHeadless()` |
+| You want to | `MediasfuRoom` | `ModernMediasfuGeneric` |
+| --- | --- | --- |
+| Try it on your own device | `credentials` | `credentials` |
+| Keep the key on your server | `server` | `createMediaSFURoom` and `joinMediaSFURoom`, both |
+| Skip the form: name and room come from your app | `name` and `room` | `noUIPreJoinOptions` with `autoProceedPreJoin` ([example](#skip-the-join-form)) |
+| Show your logo, your colors, a light room | `config` | `config` |
+| Leave out buttons | `config.hide`, or a `preset` | `config.hide` |
+| Start with the microphone or camera on | `config.start` | `config.start` |
+| Know why a room did not start | `onError` | `onPreJoinError` |
+| Know when the call is over | `onEnded` | `onRoomEnded` |
+| Replace a button, a card or a window | `uiOverrides` | `uiOverrides` |
+| Use your own MediaSFU Open server | `localLink` | `localLink` |
+| Build every screen yourself | [`useMediasfuRoom()`](#your-own-screens) | `useMediasfuHeadless()` |
+
+Every option is explained in your editor when you point at it. A misspelt one is named in the console.
+
+### Hide a button
+
+```tsx
+<MediasfuRoom server="https://your-app.com/api/mediasfu" config={{ hide: ['screenShare', 'record'] }} />
+```
+
+The parts are `microphone`, `camera`, `screenShare`, `leave`, `people`, `chat`, `menu`, `record`, `polls`, `whiteboard`,
+`breakoutRooms`, `translation`, `invite`, `devices`, `display`, `theme`, `eventSettings`, `requests`, `waiting`, `coHost`,
+`permissions` and `panelists`. Hiding is about the screen. What a person may do is decided by your server when it creates the
+room.
+
+### Your own screens
+
+The people, their video, the controls and the error in one hook. `engine` is the connection and everybody's sound; put it
+anywhere, it shows nothing:
+
+```tsx
+import { Button, Text, View } from 'react-native';
+import { RTCView } from 'react-native-webrtc';
+import { useMediasfuRoom } from 'mediasfu-reactnative';
+
+export function Call() {
+  const room = useMediasfuRoom({ room: 'p12345678', name: 'ava', server: 'https://your-app.com/api/mediasfu' });
+  return (
+    <View style={{ flex: 1 }}>
+      {room.engine}
+      {room.people.map((person) => (
+        <View key={person.name} style={{ flex: 1 }}>
+          {person.video && <RTCView streamURL={person.video.toURL()} objectFit="cover" style={{ flex: 1 }} />}
+          <Text>{person.name}</Text>
+        </View>
+      ))}
+      <Button title={room.micOn ? 'Mute' : 'Unmute'} onPress={room.controls.toggleMic} />
+      <Button title="Leave" onPress={() => room.controls.leave()} />
+      {room.error && <Text>{room.error.message}</Text>}
+    </View>
+  );
+}
+```
+
+`person.video` is `null` while the camera is off. `room.ended` is true once the person is out, and `room.retry()` starts
+again: nothing starts by itself.
 
 `ModernMediasfuGeneric` opens the Create / Join form. The classic rooms (`MediasfuGeneric`, `MediasfuConference` and so
 on) open a page that asks for an existing room's token, unless you pass `PrejoinPage={PreJoinPage}`.
 
 ### Skip the join form
+
+`<MediasfuRoom room={roomName} name={userName} server="https://your-app.com/api/mediasfu" />` does it. With `ModernMediasfuGeneric`:
 
 Your app knows the person and the room. This joins at once and then shows the complete MediaSFU screen:
 
@@ -227,7 +317,20 @@ is the phone itself—not your development computer.
 
 ## Secure create/join proxy for production
 
-In a public app, pass both room callbacks and no credentials. The callbacks send only the room payload to your
+With `MediasfuRoom`, the address is enough. It sends the room, never a key, to `<server>/create-room` and
+`<server>/join-room`; [the guide](https://mediasfu.com/docs/usage/secure-backend-proxy/) has both routes. Your own sign-in
+goes along like this, read again for every request:
+
+```tsx
+<MediasfuRoom
+  server={{
+    url: 'https://your-app.com/api/mediasfu',
+    headers: async () => ({ Authorization: `Bearer ${await getYourAppSessionToken()}` }),
+  }}
+/>
+```
+
+For the other rooms, pass both room callbacks and no credentials. The callbacks send only the room payload to your
 authenticated backend. Your server adds the real MediaSFU credentials from its private environment variables after it
 authorizes the user and requested role.
 

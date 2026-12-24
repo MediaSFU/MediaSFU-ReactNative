@@ -21,6 +21,7 @@ import {
 	getModernSidePanelStyle,
 	resolveIsDarkMode,
 } from '../core/modernTheme';
+import { paint, withAlpha } from '../core/roomColors';
 
 type ModernMessagesRenderMode = 'modal' | 'sidebar' | 'inline';
 
@@ -333,15 +334,15 @@ export const ModernMessagesModal: React.FC<ModernMessagesModalProps> = ({
 							{
 								backgroundColor:
 									activeTab === 'direct'
-										? colors.accent
+										? colors.accentFill
 										: pressed
 										? colors.accentSoft
 										: 'transparent',
 							},
 						]}
 					>
-						<FontAwesome5 name="user" size={12} color={activeTab === 'direct' ? colors.invertedText : colors.textMuted} />
-						<Text style={[styles.tabText, { color: activeTab === 'direct' ? colors.invertedText : colors.textMuted }]}>Direct</Text>
+						<FontAwesome5 name="user" size={12} color={activeTab === 'direct' ? colors.onAccent : colors.textMuted} />
+						<Text style={[styles.tabText, { color: activeTab === 'direct' ? colors.onAccent : colors.textMuted }]}>Direct</Text>
 						{directMessages.length > 0 ? (
 							<View
 								style={[
@@ -351,7 +352,7 @@ export const ModernMessagesModal: React.FC<ModernMessagesModalProps> = ({
 									},
 								]}
 							>
-								<Text style={[styles.tabBadgeText, { color: activeTab === 'direct' ? colors.invertedText : colors.accent }]}>
+								<Text style={[styles.tabBadgeText, { color: activeTab === 'direct' ? colors.onAccent : colors.accent }]}>
 									{directMessages.length}
 								</Text>
 							</View>
@@ -366,15 +367,15 @@ export const ModernMessagesModal: React.FC<ModernMessagesModalProps> = ({
 							{
 								backgroundColor:
 									activeTab === 'group'
-										? colors.accent
+										? colors.accentFill
 										: pressed
 										? colors.accentSoft
 										: 'transparent',
 							},
 						]}
 					>
-						<FontAwesome5 name="users" size={12} color={activeTab === 'group' ? colors.invertedText : colors.textMuted} />
-						<Text style={[styles.tabText, { color: activeTab === 'group' ? colors.invertedText : colors.textMuted }]}>Group</Text>
+						<FontAwesome5 name="users" size={12} color={activeTab === 'group' ? colors.onAccent : colors.textMuted} />
+						<Text style={[styles.tabText, { color: activeTab === 'group' ? colors.onAccent : colors.textMuted }]}>Group</Text>
 						{groupMessages.length > 0 ? (
 							<View
 								style={[
@@ -384,7 +385,7 @@ export const ModernMessagesModal: React.FC<ModernMessagesModalProps> = ({
 									},
 								]}
 							>
-								<Text style={[styles.tabBadgeText, { color: activeTab === 'group' ? colors.invertedText : colors.accent }]}>
+								<Text style={[styles.tabBadgeText, { color: activeTab === 'group' ? colors.onAccent : colors.accent }]}>
 									{groupMessages.length}
 								</Text>
 							</View>
@@ -399,8 +400,8 @@ export const ModernMessagesModal: React.FC<ModernMessagesModalProps> = ({
 						style={[
 							styles.noticeCard,
 							{
-								backgroundColor: darkMode ? 'rgba(59, 130, 246, 0.12)' : 'rgba(37, 99, 235, 0.08)',
-								borderColor: darkMode ? 'rgba(96, 165, 250, 0.22)' : 'rgba(37, 99, 235, 0.16)',
+								backgroundColor: darkMode ? paint('rgba(59, 130, 246, 0.12)') : paint('rgba(37, 99, 235, 0.08)'),
+								borderColor: darkMode ? paint('rgba(96, 165, 250, 0.22)') : paint('rgba(37, 99, 235, 0.16)'),
 							},
 						]}
 					>
@@ -467,11 +468,11 @@ export const ModernMessagesModal: React.FC<ModernMessagesModalProps> = ({
 										.filter((receiver) => typeof receiver === 'string' && receiver.trim().length > 0)
 										.join(', ')
 									: '';
-								const metaBadgeBackgroundColor = isMine ? 'rgba(255,255,255,0.12)' : colors.surfaceStrong;
-								const metaBadgeBorderColor = isMine ? 'rgba(255,255,255,0.18)' : colors.border;
-								const metaTextColor = isMine ? 'rgba(255,255,255,0.82)' : colors.textMuted;
-								const timestampBadgeBackgroundColor = isMine ? 'rgba(255,255,255,0.16)' : colors.surfaceStrong;
-								const timestampTextColor = isMine ? 'rgba(255,255,255,0.78)' : colors.textMuted;
+								const metaBadgeBackgroundColor = isMine ? withAlpha(colors.onAccent, 0.12) : colors.surfaceStrong;
+								const metaBadgeBorderColor = isMine ? withAlpha(colors.onAccent, 0.18) : colors.border;
+								const metaTextColor = isMine ? withAlpha(colors.onAccent, 0.82) : colors.textMuted;
+								const timestampBadgeBackgroundColor = isMine ? withAlpha(colors.onAccent, 0.16) : colors.surfaceStrong;
+								const timestampTextColor = isMine ? withAlpha(colors.onAccent, 0.78) : colors.textMuted;
 
 								return (
 									<View
@@ -481,8 +482,8 @@ export const ModernMessagesModal: React.FC<ModernMessagesModalProps> = ({
 											isMine ? styles.messageBubbleMine : styles.messageBubbleOther,
 											{
 												alignSelf: isMine ? 'flex-end' : 'flex-start',
-												backgroundColor: isMine ? colors.accent : colors.surfaceMuted,
-												borderColor: isMine ? colors.accent : colors.border,
+												backgroundColor: isMine ? colors.accentFill : colors.surfaceMuted,
+												borderColor: isMine ? colors.accentFill : colors.border,
 											},
 										]}
 									>
@@ -551,7 +552,7 @@ export const ModernMessagesModal: React.FC<ModernMessagesModalProps> = ({
 												) : null}
 											</View>
 										</View>
-										<Text style={[styles.messageText, { color: isMine ? colors.invertedText : colors.text }]}>
+										<Text style={[styles.messageText, { color: isMine ? colors.onAccent : colors.text }]}>
 											{message.message}
 										</Text>
 									</View>
@@ -567,8 +568,8 @@ export const ModernMessagesModal: React.FC<ModernMessagesModalProps> = ({
 							style={[
 								styles.replyBanner,
 								{
-									backgroundColor: darkMode ? 'rgba(59, 130, 246, 0.14)' : 'rgba(37, 99, 235, 0.1)',
-									borderColor: darkMode ? 'rgba(96, 165, 250, 0.2)' : 'rgba(37, 99, 235, 0.16)',
+									backgroundColor: darkMode ? paint('rgba(59, 130, 246, 0.14)') : paint('rgba(37, 99, 235, 0.1)'),
+									borderColor: darkMode ? paint('rgba(96, 165, 250, 0.2)') : paint('rgba(37, 99, 235, 0.16)'),
 								},
 							]}
 						>
@@ -622,12 +623,12 @@ export const ModernMessagesModal: React.FC<ModernMessagesModalProps> = ({
 										? colors.surfaceMuted
 										: pressed
 										? colors.accentAlt
-										: colors.accent,
+										: colors.accentFill,
 									opacity: !currentMessageText.trim() ? 0.62 : 1,
 								},
 							]}
 						>
-							<FontAwesome5 name="paper-plane" size={14} color={colors.invertedText} />
+							<FontAwesome5 name="paper-plane" size={14} color={colors.onAccent} />
 						</Pressable>
 					</View>
 				</View>
@@ -648,7 +649,7 @@ export const ModernMessagesModal: React.FC<ModernMessagesModalProps> = ({
 	const overlayStyle = [
 		styles.modalContainer,
 		useDesktopSidePanel ? styles.desktopSidebarContainer : getModalPosition({ position }),
-		{ backgroundColor: useDesktopSidePanel ? 'rgba(15, 23, 42, 0.14)' : 'rgba(15, 23, 42, 0.28)' },
+		{ backgroundColor: useDesktopSidePanel ? paint('rgba(15, 23, 42, 0.14)') : paint('rgba(15, 23, 42, 0.28)') },
 	];
 
 	const shellStyle = [

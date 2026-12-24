@@ -2,6 +2,7 @@ import React from 'react';
 import { StyleProp, StyleSheet, Text, View, ViewStyle } from 'react-native';
 import FontAwesome5 from 'react-native-vector-icons/FontAwesome5';
 import { getModernColors } from '../core/modernTheme';
+import { useRoomLook } from '../core/roomLook';
 
 export type BadgePosition = 'topLeft' | 'topRight' | 'bottomLeft' | 'bottomRight';
 
@@ -43,9 +44,10 @@ export const ParticipantsCounterBadge: React.FC<ParticipantsCounterBadgeProps> =
   const participantsCount = options?.participantsCount ?? countProp ?? 0;
   const position = options?.position ?? positionProp ?? 'bottomLeft';
   const showBadge = options?.showBadge ?? showBadgeProp ?? true;
+  const look = useRoomLook();
   const isDarkMode = options?.isDarkMode ?? isDarkModeProp ?? true;
   const colors = getModernColors(isDarkMode);
-  const backgroundColor = options?.backgroundColor ?? backgroundColorProp ?? (isDarkMode ? 'rgba(45, 52, 54, 0.85)' : 'rgba(255, 255, 255, 0.9)');
+  const backgroundColor = options?.backgroundColor ?? backgroundColorProp ?? (look ? colors.surface : isDarkMode ? 'rgba(45, 52, 54, 0.85)' : 'rgba(255, 255, 255, 0.9)');
   const textColor = options?.textColor ?? textColorProp ?? colors.text;
 
   if (!showBadge) {
@@ -54,7 +56,7 @@ export const ParticipantsCounterBadge: React.FC<ParticipantsCounterBadgeProps> =
 
   return (
     <View style={[styles.container, getPositionStyle(position), customStyle]}>
-      <View style={[styles.badge, { backgroundColor, borderColor: colors.border }]}>
+      <View style={[styles.badge, { backgroundColor, borderColor: colors.border }, look ? styles.flat : null]}>
         <FontAwesome5 name="users" size={14} color={textColor} style={styles.icon} />
         <Text style={[styles.count, { color: textColor }]}>{participantsCount}</Text>
       </View>
@@ -83,6 +85,7 @@ const styles = StyleSheet.create({
     shadowOffset: { width: 0, height: 4 },
     elevation: 5,
   },
+  flat: { minHeight: 32, paddingVertical: 0, paddingHorizontal: 12, shadowOpacity: 0 },
   icon: {
     opacity: 0.9,
   },

@@ -12,6 +12,7 @@ import {
   ShowAlert,
   CoHostResponsibility,
 } from '../../@types/types';
+import { paint } from '../../components_modern/core/roomColors';
 
 export interface ParticipantListItemOptions {
   participant: Participant;
@@ -105,7 +106,7 @@ const ParticipantListItem: React.FC<ParticipantListItemOptions> = ({
 }) => {
   const themed = typeof isDarkMode === 'boolean';
   const textColor = themed ? (isDarkMode ? '#f8fafc' : '#0f172a') : '#000000';
-  const rowBackgroundColor = themed ? (isDarkMode ? '#1e293b' : '#f8fafc') : 'transparent';
+  const rowBackgroundColor = themed ? (isDarkMode ? paint('#1e293b') : '#f8fafc') : 'transparent';
 
   /**
    * Determines the appropriate icon based on the participant's mute status.
@@ -195,7 +196,7 @@ const ParticipantListItem: React.FC<ParticipantListItemOptions> = ({
               style={({ pressed }) => [
                 styles.actionButton,
                 {
-                  backgroundColor: pressed ? '#0056b3' : '#007bff',
+                  backgroundColor: pressed ? paint('#0056b3') : paint('#007bff'),
                 },
               ]}
               accessibilityLabel={`${participant.muted ? 'Unmute' : 'Mute'} ${
@@ -214,7 +215,7 @@ const ParticipantListItem: React.FC<ParticipantListItemOptions> = ({
               style={({ pressed }) => [
                 styles.actionButton,
                 {
-                  backgroundColor: pressed ? '#0056b3' : '#007bff',
+                  backgroundColor: pressed ? paint('#0056b3') : paint('#007bff'),
                 },
               ]}
               accessibilityLabel={`Message ${participant.displayName || participant.name}`}

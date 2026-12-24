@@ -2,6 +2,7 @@ import React from 'react';
 import { View, Text, StyleSheet } from 'react-native';
 import FontAwesome from 'react-native-vector-icons/FontAwesome';
 import { Participant } from '../../@types/types';
+import { paint } from '../../components_modern/core/roomColors';
 
 export interface ParticipantListOthersItemOptions {
   participant: Participant;
@@ -59,7 +60,7 @@ const ParticipantListOthersItem: React.FC<ParticipantListOthersItemOptions> = ({
 }) => {
   const themed = typeof isDarkMode === 'boolean';
   const textColor = themed ? (isDarkMode ? '#f8fafc' : '#0f172a') : '#000000';
-  const rowBackgroundColor = themed ? (isDarkMode ? '#1e293b' : '#f8fafc') : 'transparent';
+  const rowBackgroundColor = themed ? (isDarkMode ? paint('#1e293b') : '#f8fafc') : 'transparent';
 
   return (
   <View style={[styles.container, { backgroundColor: rowBackgroundColor }] as any}>

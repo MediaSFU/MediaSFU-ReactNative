@@ -1,11 +1,13 @@
 import React from 'react';
 import MainContainerComponent, { MainContainerComponentOptions } from '../../components/displayComponents/MainContainerComponent';
 import { getModernColors, resolveIsDarkMode } from '../core/modernTheme';
+import { useRoomLook } from '../core/roomLook';
 
 export type ModernMainContainerComponentOptions = MainContainerComponentOptions & { isDarkMode?: boolean };
 
 export const ModernMainContainerComponent: React.FC<ModernMainContainerComponentOptions> = (props) => {
-  const colors = getModernColors(resolveIsDarkMode(props));
+  const look = useRoomLook();
+  const colors = getModernColors(look?.isDarkMode ?? resolveIsDarkMode(props));
 
   return (
     <MainContainerComponent

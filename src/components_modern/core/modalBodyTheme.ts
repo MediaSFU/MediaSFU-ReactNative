@@ -1,4 +1,6 @@
 import { StyleSheet } from 'react-native';
+import { getModernColors } from './modernTheme';
+import { paint } from './roomColors';
 
 export interface ModalBodyTheme {
   textColor: string;
@@ -19,7 +21,27 @@ export interface ModalBodyTheme {
   accentColor: string;
 }
 
+/** Our theme for the windows; with your colors in it once a room has `config.colors`. */
 export const getModalBodyTheme = (isDarkMode?: boolean): ModalBodyTheme => {
+  const theme = ourModalBodyTheme(isDarkMode);
+  if (typeof isDarkMode !== 'boolean' || paint('#2563eb') === '#2563eb' && paint('#0f172a') === '#0f172a') return theme;
+  const colors = getModernColors(isDarkMode);
+  const accented = paint('#2563eb') !== '#2563eb';
+  return {
+    ...theme,
+    inputBackgroundColor: paint(theme.inputBackgroundColor),
+    rowBackgroundColor: paint(theme.rowBackgroundColor),
+    ...(accented ? {
+      badgeBackgroundColor: colors.accentSoft,
+      badgeTextColor: colors.accent,
+      buttonBackgroundColor: colors.accentFill,
+      buttonTextColor: colors.onAccent,
+      accentColor: colors.accent,
+    } : {}),
+  };
+};
+
+const ourModalBodyTheme = (isDarkMode?: boolean): ModalBodyTheme => {
   if (typeof isDarkMode !== 'boolean') {
     return {
       textColor: 'black',

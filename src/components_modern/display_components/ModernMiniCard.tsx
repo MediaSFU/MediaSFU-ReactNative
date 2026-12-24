@@ -9,6 +9,8 @@ import {
 import FontAwesome5 from 'react-native-vector-icons/FontAwesome5';
 import type { MiniCardOptions } from '../../components/displayComponents/MiniCard';
 import { getModernColors, modernShadow, resolveIsDarkMode } from '../core/modernTheme';
+import { paint } from '../core/roomColors';
+import { useRoomLook } from '../core/roomLook';
 import { stageCardPropsEqual } from './stageCardMemo';
 
 // Display names can be up to 80 characters; keep the tile readable: up to 12 characters, cut at a word when possible.
@@ -51,7 +53,8 @@ const ModernMiniCardComponent: React.FC<ModernMiniCardOptions> = ({
   size,
 }) => {
   const [dimensions, setDimensions] = useState({ width: 0, height: 0 });
-  const darkMode = resolveIsDarkMode({ isDarkMode, parameters } as any);
+  const look = useRoomLook();
+  const darkMode = look?.isDarkMode ?? resolveIsDarkMode({ isDarkMode, parameters } as any);
   const colors = getModernColors(darkMode);
 
   const resolvedLabel = useMemo(() => {
@@ -60,8 +63,8 @@ const ModernMiniCardComponent: React.FC<ModernMiniCardOptions> = ({
   }, [initials, name]);
 
   const resolvedTextColor = useMemo(
-    () => textColor ?? colors.invertedText,
-    [colors.invertedText, textColor],
+    () => (look ? getModernColors(false).onAccent : textColor ?? colors.invertedText),
+    [look, colors.invertedText, textColor],
   );
 
   const avatarSize = useMemo(() => {
@@ -73,15 +76,16 @@ const ModernMiniCardComponent: React.FC<ModernMiniCardOptions> = ({
       return 72;
     }
 
-    return clamp(Math.min(dimensions.width, dimensions.height) * 0.72, 32, 140);
-  }, [dimensions.height, dimensions.width, size]);
+    const room = Math.min(dimensions.width, dimensions.height);
+    return look ? clamp(room * 0.42, 56, 132) : clamp(room * 0.72, 32, 140);
+  }, [dimensions.height, dimensions.width, look, size]);
 
   const resolvedFontSize = useMemo(() => {
     const baseSize = typeof size === 'number' && size > 0 ? size : avatarSize;
-    const widthFit = baseSize / Math.max(resolvedLabel.length * 0.58, 1);
+    const widthFit = (look ? baseSize * 0.8 : baseSize) / Math.max(resolvedLabel.length * (look ? 0.64 : 0.58), 1);
     const heightFit = baseSize * 0.28;
     return Math.max(10, Math.min(fontSize, Math.floor(widthFit), Math.floor(heightFit)));
-  }, [avatarSize, fontSize, resolvedLabel.length, size]);
+  }, [avatarSize, fontSize, look, resolvedLabel.length, size]);
 
   const badgeIconSize = useMemo(
     () => clamp(Math.round(avatarSize * 0.15), 10, 14),
@@ -89,7 +93,7 @@ const ModernMiniCardComponent: React.FC<ModernMiniCardOptions> = ({
   );
 
   const haloSize = avatarSize + 18;
-  const circleBackgroundColor = backgroundColor ?? (darkMode ? colors.surfaceMuted : colors.surfaceStrong);
+  const circleBackgroundColor = look ? getModernColors(false).accentFill : backgroundColor ?? (darkMode ? colors.surfaceMuted : colors.surfaceStrong);
 
   const handleLayout = useCallback((event: LayoutChangeEvent) => {
     const { width, height } = event.nativeEvent.layout;
@@ -119,7 +123,7 @@ const ModernMiniCardComponent: React.FC<ModernMiniCardOptions> = ({
     })
   ) : (
     <View style={styles.contentShell}>
-      {roundedImage && (
+      {roundedImage && !look && (
         <View
           pointerEvents="none"
           style={[
@@ -128,7 +132,7 @@ const ModernMiniCardComponent: React.FC<ModernMiniCardOptions> = ({
               width: haloSize,
               height: haloSize,
               borderRadius: haloSize / 2,
-              backgroundColor: darkMode ? colors.accentSoft : 'rgba(37, 99, 235, 0.16)',
+              backgroundColor: darkMode ? colors.accentSoft : paint('rgba(37, 99, 235, 0.16)'),
             },
           ]}
         />
@@ -153,9 +157,10 @@ const ModernMiniCardComponent: React.FC<ModernMiniCardOptions> = ({
                 : colors.borderStrong
               : 'transparent',
           },
+          look ? styles.flat : null,
         ]}
       >
-        {!imageSource && showGradientBackground && (
+        {!imageSource && showGradientBackground && !look && (
           <View
             pointerEvents="none"
             style={[
@@ -172,7 +177,7 @@ const ModernMiniCardComponent: React.FC<ModernMiniCardOptions> = ({
           style={[
             styles.glassSheen,
             {
-              backgroundColor: darkMode ? 'rgba(255, 255, 255, 0.12)' : 'rgba(255, 255, 255, 0.42)',
+              backgroundColor: look ? 'transparent' : darkMode ? 'rgba(255, 255, 255, 0.12)' : 'rgba(255, 255, 255, 0.42)',
             },
           ]}
         />
@@ -181,7 +186,7 @@ const ModernMiniCardComponent: React.FC<ModernMiniCardOptions> = ({
           style={[
             styles.bottomTint,
             {
-              backgroundColor: darkMode ? 'rgba(2, 6, 23, 0.22)' : 'rgba(37, 99, 235, 0.10)',
+              backgroundColor: look ? 'transparent' : darkMode ? paint('rgba(2, 6, 23, 0.22)') : paint('rgba(37, 99, 235, 0.10)'),
             },
           ]}
         />
@@ -203,7 +208,7 @@ const ModernMiniCardComponent: React.FC<ModernMiniCardOptions> = ({
               {
                 fontSize: resolvedFontSize,
                 color: resolvedTextColor,
-                textShadowColor: darkMode ? 'rgba(15, 23, 42, 0.45)' : 'rgba(255, 255, 255, 0.55)',
+                textShadowColor: look ? 'transparent' : darkMode ? paint('rgba(15, 23, 42, 0.45)') : 'rgba(255, 255, 255, 0.55)',
               },
             ]}
             numberOfLines={1}
@@ -220,7 +225,7 @@ const ModernMiniCardComponent: React.FC<ModernMiniCardOptions> = ({
           style={[
             styles.statusBadge,
             {
-              backgroundColor: darkMode ? 'rgba(2, 6, 23, 0.72)' : 'rgba(255, 255, 255, 0.94)',
+              backgroundColor: darkMode ? paint('rgba(2, 6, 23, 0.72)') : 'rgba(255, 255, 255, 0.94)',
               borderColor: colors.border,
             },
           ]}
@@ -247,7 +252,13 @@ const ModernMiniCardComponent: React.FC<ModernMiniCardOptions> = ({
 
   const defaultContainer = (
     <View
-      style={[styles.container, customStyle, style]}
+      style={[
+        styles.container,
+        customStyle,
+        // A tile of the stage: the same edge as every other card, not a black one.
+        look && !size ? { backgroundColor: colors.mediaTileAlt, borderColor: colors.border, borderWidth: 1, borderRadius: 16 } : null,
+        style,
+      ]}
       onLayout={handleLayout}
       accessibilityRole="image"
       accessibilityLabel={name || resolvedLabel}
@@ -291,6 +302,8 @@ const styles = StyleSheet.create({
     position: 'relative',
     ...modernShadow,
   },
+  // No shadow of ours in a room with `config`: the edge of the card would cut it.
+  flat: { shadowOpacity: 0, elevation: 0, boxShadow: 'none', borderWidth: 0 } as object,
   roundedFrame: {
     maxWidth: '82%',
     maxHeight: '82%',

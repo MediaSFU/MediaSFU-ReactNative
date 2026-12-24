@@ -57,3 +57,32 @@ test('an own server that cannot be reached is told', async () => {
   await show({ parameters: parameters(), localLink: 'http://media.test', noUIPreJoinOptions: start, onPreJoinError: told });
   expect(told).toHaveBeenCalledWith(expect.objectContaining({ message: expect.stringContaining('http://media.test') }));
 });
+
+test('a media server that refuses is told, too, and no room is opened', async () => {
+  const told = jest.fn(); const p = parameters();
+  p.connectSocket = jest.fn(async () => ({}));
+  await show({ parameters: p, noUIPreJoinOptions: join, onPreJoinError: told,
+    joinMediaSFURoom: async () => ({ success: true, data: { roomName: 'p12345678', secret: 's', link: 'https://m.test' } }) });
+  expect(told).toHaveBeenCalledTimes(1);
+  expect(told).toHaveBeenCalledWith({ action: 'join', message: 'Invalid credentials.' });
+  expect(p.updateValidated).not.toHaveBeenCalled();
+});
+
+test('a refusal keeps its code and status', async () => {
+  const told = jest.fn();
+  await show({ parameters: parameters(), noUIPreJoinOptions: start, onPreJoinError: told,
+    createMediaSFURoom: async () => ({ success: false, data: { error: 'No credit', code: 'NO_CREDIT', status: 402 } }) });
+  expect(told).toHaveBeenCalledWith({ action: 'create', message: 'Unable to create room. No credit', code: 'NO_CREDIT', status: 402 });
+});
+
+test('an app can draw the form itself: filled in, and with our requests behind it', async () => {
+  let form: any; const asked = jest.fn(async () => ({ success: false, data: { error: 'Room is full' } }));
+  await show({ parameters: parameters(), returnUI: true, prefill: { meetingID: 'p12345678', eventType: 'webinar' }, joinMediaSFURoom: asked,
+    renderForm: (given: any) => { form = given; return null; } });
+  expect(form.values).toMatchObject({ eventID: 'p12345678', eventType: 'webinar', name: '' });
+  await act(async () => form.set.name('ava'));
+  await act(async () => { form.submit(); await new Promise((r) => { setTimeout(r, 20); }); });
+  expect(asked).toHaveBeenCalledWith(expect.objectContaining({ payload: { action: 'join', meetingID: 'p12345678', userName: 'ava' } }));
+  expect(form.error).toContain('Room is full');
+  expect(form.busy).toBe(false);
+});

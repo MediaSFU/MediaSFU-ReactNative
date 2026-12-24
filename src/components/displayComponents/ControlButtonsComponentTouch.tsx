@@ -29,6 +29,8 @@ import FontAwesome5 from 'react-native-vector-icons/FontAwesome5';
  * @property {boolean} [disabled=false] Disable press interactions.
  */
 export interface ButtonTouch {
+  /** What the button is for. `config.hide` finds it by this. */
+  part?: string;
   name?: string;
   icon?: string;
   alternateIcon?: string;
@@ -75,6 +77,8 @@ export interface ButtonTouch {
  * Replace the entire container wrapper while keeping dimension awareness.
  */
 export interface ControlButtonsComponentTouchOptions {
+  /** Extra styles for every button. */
+  buttonStyle?: StyleProp<ViewStyle>;
   buttons: ButtonTouch[];
   position?: 'left' | 'right' | 'middle';
   location?: 'top' | 'bottom' | 'center';
@@ -149,6 +153,7 @@ const ControlButtonsComponentTouch: React.FC<
   location = 'top',
   direction = 'horizontal',
   buttonsContainerStyle,
+  buttonStyle,
   showAspect = false,
   style,
   renderContent,
@@ -211,6 +216,7 @@ const ControlButtonsComponentTouch: React.FC<
               display: button.show ? 'flex' : 'none',
             },
             direction === 'vertical' && styles.verticalButton,
+            buttonStyle,
           ]}
           onPress={button.onPress}
           disabled={button.disabled}

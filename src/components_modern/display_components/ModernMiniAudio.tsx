@@ -2,11 +2,13 @@ import React from 'react';
 import { StyleSheet } from 'react-native';
 import MiniAudio, { MiniAudioOptions } from '../../components/displayComponents/MiniAudio';
 import { getModernColors, resolveIsDarkMode } from '../core/modernTheme';
+import { useRoomLook } from '../core/roomLook';
 
 export type ModernMiniAudioOptions = MiniAudioOptions & { isDarkMode?: boolean; parameters?: any };
 
 export const ModernMiniAudio: React.FC<ModernMiniAudioOptions> = (props) => {
-  const colors = getModernColors(resolveIsDarkMode(props));
+  const look = useRoomLook();
+  const colors = getModernColors(look?.isDarkMode ?? resolveIsDarkMode(props));
   const flattenedStyle = StyleSheet.flatten(props.customStyle) || {};
   const usesDefaultGray = flattenedStyle.backgroundColor === 'gray';
 

@@ -20,6 +20,8 @@ import {
 	getModernSidePanelStyle,
 	resolveIsDarkMode,
 } from '../core/modernTheme';
+import { paint } from '../core/roomColors';
+import { useRoomLook } from '../core/roomLook';
 
 type ModernWaitingRenderMode = 'modal' | 'sidebar' | 'inline';
 
@@ -49,6 +51,7 @@ export const ModernWaitingModal: React.FC<ModernWaitingModalProps> = ({
 	const { width: windowWidth, height: windowHeight } = useWindowDimensions();
 	const darkMode = resolveIsDarkMode({ isDarkMode, backgroundColor } as any);
 	const colors = getModernColors(darkMode);
+	const look = useRoomLook();
 	const isEmbedded = renderMode === 'sidebar' || renderMode === 'inline';
 	const useDesktopSidePanel = !isEmbedded && Platform.OS === 'web' && windowWidth >= 1200;
 	const modalWidth = Math.min(Math.max(windowWidth * 0.84, 320), useDesktopSidePanel ? 420 : 460);
@@ -107,7 +110,7 @@ export const ModernWaitingModal: React.FC<ModernWaitingModalProps> = ({
 					<View style={[styles.titleIcon, { backgroundColor: colors.accentSoft }]}> 
 						<FontAwesome name="clock-o" size={16} color={colors.accent} />
 					</View>
-					<View>
+					<View style={look ? styles.titleCopy : null}>
 						<Text style={[styles.titleText, { color: colors.text }]}>Waiting room</Text>
 						<Text style={[styles.subtitleText, { color: colors.textMuted }]}>Review attendees before they enter</Text>
 					</View>
@@ -230,7 +233,7 @@ export const ModernWaitingModal: React.FC<ModernWaitingModalProps> = ({
 	const overlayStyle = [
 		styles.modalContainer,
 		useDesktopSidePanel ? styles.desktopSidebarContainer : getModalPosition({ position }),
-		{ backgroundColor: useDesktopSidePanel ? 'rgba(15, 23, 42, 0.14)' : 'rgba(15, 23, 42, 0.28)' },
+		{ backgroundColor: useDesktopSidePanel ? paint('rgba(15, 23, 42, 0.14)') : paint('rgba(15, 23, 42, 0.28)') },
 	];
 
 	const shellStyle = [
@@ -296,6 +299,10 @@ const styles = StyleSheet.create({
 		alignItems: 'center',
 		flex: 1,
 		marginRight: 12,
+	},
+	titleCopy: {
+		flex: 1,
+		minWidth: 0,
 	},
 	titleIcon: {
 		width: 34,

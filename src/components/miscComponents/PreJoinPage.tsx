@@ -225,6 +225,25 @@ export interface PreJoinPageOptions {
    * Function to join a room on MediaSFU.
    */
   joinMediaSFURoom?: JoinRoomOnMediaSFUType;
+
+  /** What the form starts with. The person can still change everything. */
+  prefill?: { meetingID?: string; userName?: string; eventType?: string; duration?: number; capacity?: number };
+
+  /** Draws the form in place of ours. The requests stay the page's own. */
+  renderForm?: (form: PreJoinForm) => React.ReactNode;
+}
+
+/** The form's state and what its buttons do, for a page that draws it itself. */
+export interface PreJoinForm {
+  isCreateMode: boolean;
+  values: { name: string; duration: string; eventType: string; capacity: string; eventID: string };
+  set: Record<'name' | 'duration' | 'eventType' | 'capacity' | 'eventID', (value: string) => void>;
+  /** What went wrong, or an empty string. */
+  error: string;
+  /** True while a request is running. */
+  busy: boolean;
+  toggleMode: () => void;
+  submit: () => void;
 }
 
 export type PreJoinPageType = (options: PreJoinPageOptions) => JSX.Element;
@@ -320,28 +339,45 @@ const PreJoinPage: React.FC<PreJoinPageOptions> = ({
   onPreJoinError,
   createMediaSFURoom = createRoomOnMediaSFU,
   joinMediaSFURoom = joinRoomOnMediaSFU,
+  prefill,
+  renderForm,
 }) => {
   // State variables
   const [isCreateMode, setIsCreateMode] = useState<boolean>(false);
-  const [name, setName] = useState<string>('');
-  const [duration, setDuration] = useState<string>('');
-  const [eventType, setEventType] = useState<string>('');
-  const [capacity, setCapacity] = useState<string>('');
-  const [eventID, setEventID] = useState<string>('');
+  const [name, setName] = useState<string>(prefill?.userName ?? '');
+  const [duration, setDuration] = useState<string>(prefill?.duration ? String(prefill.duration) : '');
+  const [eventType, setEventType] = useState<string>(prefill?.eventType ?? '');
+  const [capacity, setCapacity] = useState<string>(prefill?.capacity ? String(prefill.capacity) : '');
+  const [eventID, setEventID] = useState<string>(prefill?.meetingID ?? '');
   const [error, setErrorText] = useState<string>('');
   const pending = useRef(false);
   const attempt = useRef<'create' | 'join' | 'start'>('start');
 
   // One place for every failure: the form is usable again, and an app without the form is told.
-  const setError = (message: string) => {
+  const setError = (message: string, refusal?: object | null) => {
+    const { code, status } = (refusal ?? {}) as { code?: string; status?: number };
     if (message) {
       pending.current = false;
       reportPreJoinError(
-        { action: attempt.current, message: message.trim() },
+        { action: attempt.current, message: message.trim(), ...(code ? { code } : {}), ...(status ? { status } : {}) },
         { returnUI, onPreJoinError },
       );
     }
     setErrorText(message);
+  };
+
+  /** Opens the room. When the media server refuses or is not reached, the app is told, as with every other failure. */
+  const openRoom = async (options: Parameters<typeof checkLimitsAndMakeRequest>[0]): Promise<boolean> => {
+    let refused = '';
+    await checkLimitsAndMakeRequest({
+      ...options,
+      parameters: { ...options.parameters, showAlert: (alert) => { refused = alert.message; showAlert?.(alert); } },
+    });
+    if (refused) {
+      pending.current = false;
+      reportPreJoinError({ action: attempt.current, message: refused }, { returnUI, onPreJoinError });
+    }
+    return !refused;
   };
   const lastAutoProceedKey = useRef<string | null>(null);
   const [localReady, setLocalReady] = useState(false);
@@ -757,7 +793,7 @@ const PreJoinPage: React.FC<PreJoinPageOptions> = ({
       return;
     }
     if (response.success && response.data && 'roomName' in response.data) {
-      await checkLimitsAndMakeRequest({
+      await openRoom({
         apiUserName: response.data.roomName,
         apiToken: response.data.secret,
         link: response.data.link,
@@ -773,6 +809,7 @@ const PreJoinPage: React.FC<PreJoinPageOptions> = ({
         response.data && 'error' in response.data ? response.data.error : '';
       setError(
         formatRequestError('Unable to join room', joinErrorMessage),
+        response.data,
       );
     }
   };
@@ -847,7 +884,7 @@ const PreJoinPage: React.FC<PreJoinPageOptions> = ({
       localLink: localLink,
     });
     if (response.success && response.data && 'roomName' in response.data) {
-      await checkLimitsAndMakeRequest({
+      await openRoom({
         apiUserName: response.data.roomName,
         apiToken: response.data.secret,
         link: response!.data.link,
@@ -862,6 +899,7 @@ const PreJoinPage: React.FC<PreJoinPageOptions> = ({
         response.data && 'error' in response.data ? response.data.error : '';
       setError(
         formatRequestError('Unable to create room', createErrorMessage),
+        response.data,
       );
     }
   };
@@ -1012,6 +1050,22 @@ const PreJoinPage: React.FC<PreJoinPageOptions> = ({
 
   if (!returnUI) {
     return <></>;
+  }
+
+  if (renderForm) {
+    return (
+      <>
+        {renderForm({
+          isCreateMode,
+          values: { name, duration, eventType, capacity, eventID },
+          set: { name: setName, duration: setDuration, eventType: setEventType, capacity: setCapacity, eventID: setEventID },
+          error,
+          busy: pending.current,
+          toggleMode: handleToggleMode,
+          submit: () => { void (isCreateMode ? handleCreateRoom() : handleJoinRoom()); },
+        })}
+      </>
+    );
   }
 
   const content = (

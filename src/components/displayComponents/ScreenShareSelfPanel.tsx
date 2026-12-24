@@ -10,6 +10,7 @@ import {
   View,
 } from 'react-native';
 import FontAwesome5 from 'react-native-vector-icons/FontAwesome5';
+import { paint } from '../../components_modern/core/roomColors';
 
 export interface ScreenShareSelfPanelOptions {
   isDarkMode?: boolean;
@@ -96,12 +97,12 @@ const ScreenShareSelfPanel: React.FC<ScreenShareSelfPanelOptions> = ({
     }
   };
 
-  const accent = isDarkMode ? '#2DD4BF' : '#0D9488';
+  const accent = isDarkMode ? paint('#2DD4BF') : paint('#0D9488');
   const background = isDarkMode ? '#0F1E2A' : '#EEF6F5';
   const textColor = isDarkMode ? '#F1F5F9' : '#0F172A';
   const muted = isDarkMode ? '#94A3B8' : '#475569';
   const card = isDarkMode ? 'rgba(255,255,255,0.10)' : 'rgba(255,255,255,0.80)';
-  const border = isDarkMode ? 'rgba(45,212,191,0.20)' : 'rgba(13,148,136,0.20)';
+  const border = isDarkMode ? paint('rgba(45,212,191,0.20)') : paint('rgba(13,148,136,0.20)');
   const iconSize = compact ? 52 : 72;
   const elapsed = startedAt ? formatElapsed(startedAt) : '';
 
@@ -129,7 +130,7 @@ const ScreenShareSelfPanel: React.FC<ScreenShareSelfPanelOptions> = ({
                 width: iconSize,
                 height: iconSize,
                 borderRadius: iconSize / 2,
-                backgroundColor: isDarkMode ? 'rgba(45,212,191,0.18)' : 'rgba(13,148,136,0.18)',
+                backgroundColor: isDarkMode ? paint('rgba(45,212,191,0.18)') : paint('rgba(13,148,136,0.18)'),
                 alignItems: 'center',
                 justifyContent: 'center',
               }}

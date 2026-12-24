@@ -9,6 +9,7 @@ import {
   formatBreakoutRemaining,
   subscribeBreakoutTimer,
 } from 'mediasfu-shared';
+import { paintStyles } from '../../components_modern/core/roomColors';
 
 /** Milliseconds left on the breakout timer, ticking once a second; null when no timer runs. */
 export const useBreakoutCountdown = (): number | null => {
@@ -34,6 +35,7 @@ export interface BreakoutCountdownProps {
 
 /** Time left, e.g. "4:05". Renders nothing when no timer runs; red in the last minute. */
 export const BreakoutCountdown: React.FC<BreakoutCountdownProps> = ({ style, prefix }) => {
+  const styles = paintStyles(sheet);
   const remaining = useBreakoutCountdown();
   if (remaining === null) return null;
   const warning = remaining <= BREAKOUT_WARNING_MS;
@@ -68,6 +70,7 @@ export const BreakoutTimerControls: React.FC<BreakoutTimerControlsProps> = ({
   isDarkMode,
   style,
 }) => {
+  const styles = paintStyles(sheet);
   const remaining = useBreakoutCountdown();
   const textColor = isDarkMode ? '#f1f5f9' : '#0f172a';
   return (
@@ -106,7 +109,7 @@ export const BreakoutTimerControls: React.FC<BreakoutTimerControlsProps> = ({
   );
 };
 
-const styles = StyleSheet.create({
+const sheet = StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: 6, marginVertical: 8 },
   label: { fontSize: 14, fontWeight: '600', marginRight: 4 },
   chip: {

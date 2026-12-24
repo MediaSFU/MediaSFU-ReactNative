@@ -25,6 +25,8 @@ import {
 	getModernSidePanelStyle,
 	resolveIsDarkMode,
 } from '../core/modernTheme';
+import { paint } from '../core/roomColors';
+import { useRoomLook } from '../core/roomLook';
 
 type ModernCoHostRenderMode = 'modal' | 'sidebar' | 'inline';
 
@@ -69,6 +71,7 @@ export const ModernCoHostModal: React.FC<ModernCoHostModalProps> = ({
 	const { width: windowWidth, height: windowHeight } = useWindowDimensions();
 	const darkMode = resolveIsDarkMode({ isDarkMode, backgroundColor } as any);
 	const colors = getModernColors(darkMode);
+	const look = useRoomLook();
 	const isEmbedded = renderMode === 'sidebar' || renderMode === 'inline';
 	const useDesktopSidePanel = !isEmbedded && Platform.OS === 'web' && windowWidth >= 1200;
 	const modalWidth = Math.min(Math.max(windowWidth * 0.84, 320), useDesktopSidePanel ? 420 : 460);
@@ -107,8 +110,8 @@ export const ModernCoHostModal: React.FC<ModernCoHostModalProps> = ({
 			iconColor: colors.textMuted,
 			successColor: colors.success,
 			dangerColor: colors.danger,
-			buttonBackgroundColor: colors.accent,
-			buttonTextColor: colors.invertedText,
+			buttonBackgroundColor: colors.accentFill,
+			buttonTextColor: colors.onAccent,
 			accentColor: colors.accent,
 		}),
 		[colors],
@@ -179,7 +182,7 @@ export const ModernCoHostModal: React.FC<ModernCoHostModalProps> = ({
 					<View style={[styles.titleIcon, { backgroundColor: colors.accentSoft }]}>
 						<FontAwesome name="user-secret" size={16} color={colors.accent} />
 					</View>
-					<View>
+					<View style={look ? styles.titleCopy : null}>
 						<Text style={[styles.titleText, { color: colors.text }]}>Co-host settings</Text>
 						<Text style={[styles.subtitleText, { color: colors.textMuted }]}>Assign a co-host and define their room responsibilities</Text>
 					</View>
@@ -208,7 +211,7 @@ export const ModernCoHostModal: React.FC<ModernCoHostModalProps> = ({
 						style={[
 							styles.readOnlyInput,
 							{
-								backgroundColor: darkMode ? 'rgba(30, 41, 59, 0.72)' : 'rgba(226, 232, 240, 0.72)',
+								backgroundColor: darkMode ? paint('rgba(30, 41, 59, 0.72)') : paint('rgba(226, 232, 240, 0.72)'),
 								borderColor: colors.border,
 								color: colors.text,
 							},
@@ -289,12 +292,12 @@ export const ModernCoHostModal: React.FC<ModernCoHostModalProps> = ({
 					style={({ pressed }) => [
 						styles.saveButton,
 						{
-							backgroundColor: pressed ? colors.accentAlt : colors.accent,
+							backgroundColor: pressed ? colors.accentAlt : colors.accentFill,
 						},
 					]}
 				>
-					<FontAwesome name="check" size={14} color={colors.invertedText} />
-					<Text style={[styles.saveButtonText, { color: colors.invertedText }]}>Save co-host settings</Text>
+					<FontAwesome name="check" size={14} color={colors.onAccent} />
+					<Text style={[styles.saveButtonText, { color: colors.onAccent }]}>Save co-host settings</Text>
 				</Pressable>
 			</ScrollView>
 		</View>
@@ -313,7 +316,7 @@ export const ModernCoHostModal: React.FC<ModernCoHostModalProps> = ({
 	const overlayStyle = [
 		styles.modalContainer,
 		useDesktopSidePanel ? styles.desktopSidebarContainer : getModalPosition({ position }),
-		{ backgroundColor: useDesktopSidePanel ? 'rgba(15, 23, 42, 0.14)' : 'rgba(15, 23, 42, 0.28)' },
+		{ backgroundColor: useDesktopSidePanel ? paint('rgba(15, 23, 42, 0.14)') : paint('rgba(15, 23, 42, 0.28)') },
 	];
 
 	const shellStyle = [
@@ -379,6 +382,10 @@ const styles = StyleSheet.create({
 		alignItems: 'center',
 		flex: 1,
 		marginRight: 12,
+	},
+	titleCopy: {
+		flex: 1,
+		minWidth: 0,
 	},
 	titleIcon: {
 		width: 34,

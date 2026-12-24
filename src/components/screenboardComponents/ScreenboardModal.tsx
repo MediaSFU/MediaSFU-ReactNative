@@ -2,6 +2,7 @@ import React from 'react';
 import { Modal, View, Text, StyleSheet, TouchableOpacity, StyleProp, ViewStyle } from 'react-native';
 import { getModalBodyTheme } from '../../components_modern/core/modalBodyTheme';
 import { getModalPosition } from '../../methods/utils/getModalPosition';
+import { paintStyles } from '../../components_modern/core/roomColors';
 
 interface ScreenboardModalProps {
   isScreenboardModalVisible?: boolean;
@@ -26,6 +27,7 @@ const ScreenboardModal: React.FC<ScreenboardModalProps> = ({
   position = 'center',
   renderContainer,
 }) => {
+  const styles = paintStyles(sheet);
   if (!isScreenboardModalVisible) {
     return null;
   }
@@ -51,7 +53,7 @@ const ScreenboardModal: React.FC<ScreenboardModalProps> = ({
     : defaultContainer;
 };
 
-const styles = StyleSheet.create({
+const sheet = StyleSheet.create({
   modalOverlay: {
     flex: 1,
     backgroundColor: 'rgba(0,0,0,0.45)',

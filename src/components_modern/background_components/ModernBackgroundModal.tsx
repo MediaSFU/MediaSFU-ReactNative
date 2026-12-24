@@ -79,8 +79,8 @@ export const ModernBackgroundModal: React.FC<ModernBackgroundModalProps> = ({
 							}}
 						/>
 					</View>
-					<Pressable onPress={onBackgroundClose} style={[styles.button, { backgroundColor: colors.accent }]}>
-						<Text style={[styles.buttonText, { color: colors.invertedText }]}>Done</Text>
+					<Pressable onPress={onBackgroundClose} style={[styles.button, { backgroundColor: colors.accentFill }]}>
+						<Text style={[styles.buttonText, { color: colors.onAccent }]}>Done</Text>
 					</Pressable>
 				</Pressable>
 			</Pressable>

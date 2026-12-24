@@ -8,6 +8,7 @@ import {
 } from 'react-native';
 import Clipboard from '@react-native-clipboard/clipboard';
 import FontAwesome5 from 'react-native-vector-icons/FontAwesome5';
+import { paint } from '../../components_modern/core/roomColors';
 
 /**
  * Interface defining the props for the MeetingIdComponent.
@@ -46,7 +47,7 @@ export interface MeetingIdComponentOptions {
 const MeetingIdComponent: React.FC<MeetingIdComponentOptions> = ({ meetingID = '', isDarkMode }) => {
   const themed = typeof isDarkMode === 'boolean';
   const textColor = themed ? (isDarkMode ? '#f8fafc' : '#0f172a') : '#000000';
-  const inputBackgroundColor = themed ? (isDarkMode ? '#1e293b' : '#ffffff') : '#f0f0f0';
+  const inputBackgroundColor = themed ? (isDarkMode ? paint('#1e293b') : '#ffffff') : '#f0f0f0';
   const inputBorderColor = themed ? (isDarkMode ? 'rgba(226, 232, 240, 0.22)' : 'rgba(71, 85, 105, 0.28)') : 'gray';
 
   /**

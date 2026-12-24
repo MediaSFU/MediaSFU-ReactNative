@@ -22,6 +22,7 @@ import {
   Poll,
   ShowAlert,
 } from '../../@types/types';
+import { paint } from '../../components_modern/core/roomColors';
 
 /**
  * Configuration options for the `PollModal` component.
@@ -225,9 +226,9 @@ const PollModal: React.FC<PollModalOptions> = ({
   const textColor = themed ? (isDarkMode ? '#f8fafc' : '#0f172a') : 'black';
   const mutedTextColor = themed ? (isDarkMode ? '#cbd5e1' : '#475569') : 'gray';
   const borderColor = themed ? (isDarkMode ? 'rgba(226, 232, 240, 0.18)' : 'rgba(71, 85, 105, 0.22)') : '#000';
-  const inputBackgroundColor = themed ? (isDarkMode ? '#1e293b' : '#ffffff') : 'transparent';
+  const inputBackgroundColor = themed ? (isDarkMode ? paint('#1e293b') : '#ffffff') : 'transparent';
   const inputBorderColor = themed ? (isDarkMode ? 'rgba(226, 232, 240, 0.22)' : 'rgba(71, 85, 105, 0.28)') : 'gray';
-  const controlColor = themed ? (isDarkMode ? '#60a5fa' : '#2563eb') : '#000';
+  const controlColor = themed ? (isDarkMode ? paint('#60a5fa') : paint('#2563eb')) : '#000';
   const pickerTheme = themed ? createPickerSelectStyles(isDarkMode) : pickerSelectStyles;
 
   useEffect(() => {

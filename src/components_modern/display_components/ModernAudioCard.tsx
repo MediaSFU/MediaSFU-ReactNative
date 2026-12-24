@@ -11,7 +11,10 @@ import { getOverlayPosition } from '../../methods/utils/getOverlayPosition';
 import { controlMedia } from '../../consumers/controlMedia';
 import type { AudioCardOptions } from '../../components/displayComponents/AudioCard';
 import { getModernColors, modernShadow, resolveIsDarkMode } from '../core/modernTheme';
+import { paint } from '../core/roomColors';
+import { useRoomLook } from '../core/roomLook';
 import { ModernMiniCard } from './ModernMiniCard';
+import { RoomCardFoot, useSpeaking } from './RoomCardParts';
 import { SubtitleOverlay } from './SubtitleOverlay';
 import { stageCardPropsEqual } from './stageCardMemo';
 
@@ -21,7 +24,41 @@ export interface ModernAudioCardOptions extends AudioCardOptions {
 
 const clamp = (value: number, min: number, max: number) => Math.min(max, Math.max(min, value));
 
+/** The card of a room with `config`: the person in the middle, name and controls at its foot, lit while they speak. */
+const RoomAudioCard: React.FC<ModernAudioCardOptions & { dark: boolean }> = ({ dark, ...props }) => {
+  const { name, participant, imageSource, imageStyle, liveSubtitleText, showSubtitles = true, style, renderContent, renderContainer } = props;
+  const [size, setSize] = useState({ width: 0, height: 0 });
+  const colors = getModernColors(dark);
+  const heard = useSpeaking(props);
+  const label = participant?.displayName || participant?.name || name || '';
+  const initials = label.trim().split(/\s+/).slice(0, 2).map((word: string) => word.charAt(0).toUpperCase()).join('');
+  const avatar = clamp(Math.min(size.width, size.height) * 0.4, 56, 132);
+  const defaultContent = props.customAudioCard ? props.customAudioCard({ ...props, barColor: colors.accent, textColor: colors.text, backgroundColor: colors.mediaTile }) : (
+    <View style={styles.contentShell} onLayout={({ nativeEvent }) => setSize({ width: nativeEvent.layout.width, height: nativeEvent.layout.height })}>
+      {heard.speaking ? (
+        <View pointerEvents="none" style={[styles.speakingHalo, { width: avatar + 18, height: avatar + 18, borderRadius: avatar, borderColor: colors.accent, borderWidth: 2 }]} />
+      ) : null}
+      <View style={{ width: avatar, height: avatar }}>
+        <ModernMiniCard initials={initials} name={label} imageSource={imageSource} imageStyle={imageStyle} fontSize={Math.round(avatar * 0.34)} isDarkMode={dark} size={avatar} />
+      </View>
+      <RoomCardFoot {...props} {...heard} name={name} dark={dark} />
+      <SubtitleOverlay speakerId={participant?.id || ''} speakerName={label} fallbackText={liveSubtitleText} showSubtitles={showSubtitles} isDarkMode={dark} />
+    </View>
+  );
+  const defaultContainer = (
+    <View style={[styles.card, { borderRadius: 16, backgroundColor: colors.mediaTileAlt, borderColor: heard.speaking ? colors.accent : colors.border }, style]}>
+      {renderContent ? renderContent({ defaultContent, dimensions: size }) : defaultContent}
+    </View>
+  );
+  return renderContainer ? (renderContainer({ defaultContainer, dimensions: size }) as JSX.Element) : defaultContainer;
+};
+
 const ModernAudioCardComponent: React.FC<ModernAudioCardOptions> = (props) => {
+  const look = useRoomLook();
+  return look ? <RoomAudioCard {...props} dark={look.isDarkMode} /> : <PlainAudioCard {...props} />;
+};
+
+const PlainAudioCard: React.FC<ModernAudioCardOptions> = (props) => {
   const {
     controlUserMedia = controlMedia,
     customStyle,
@@ -214,7 +251,7 @@ const ModernAudioCardComponent: React.FC<ModernAudioCardOptions> = (props) => {
             {
               backgroundColor: participant?.muted
                 ? 'rgba(127, 29, 29, 0.66)'
-                : 'rgba(8, 145, 178, 0.40)',
+                : paint('rgba(8, 145, 178, 0.40)'),
               borderColor: darkMode ? 'rgba(255, 255, 255, 0.12)' : colors.border,
             },
           ]}
@@ -251,7 +288,7 @@ const ModernAudioCardComponent: React.FC<ModernAudioCardOptions> = (props) => {
             styles.infoOverlay,
             getOverlayPosition({ position: infoPosition }),
             {
-              backgroundColor: darkMode ? 'rgba(2, 6, 23, 0.68)' : 'rgba(255, 255, 255, 0.92)',
+              backgroundColor: darkMode ? paint('rgba(2, 6, 23, 0.68)') : 'rgba(255, 255, 255, 0.92)',
               borderColor: darkMode ? 'rgba(255, 255, 255, 0.12)' : colors.border,
             },
           ]}
@@ -300,9 +337,9 @@ const ModernAudioCardComponent: React.FC<ModernAudioCardOptions> = (props) => {
                   styles.controlButton,
                   {
                     backgroundColor: pressed
-                      ? 'rgba(15, 23, 42, 0.82)'
+                      ? paint('rgba(15, 23, 42, 0.82)')
                       : darkMode
-                      ? 'rgba(15, 23, 42, 0.72)'
+                      ? paint('rgba(15, 23, 42, 0.72)')
                       : 'rgba(255, 255, 255, 0.90)',
                     borderColor: darkMode ? 'rgba(255, 255, 255, 0.12)' : colors.border,
                     opacity: participant?.muted ? 0.7 : 1,
@@ -325,9 +362,9 @@ const ModernAudioCardComponent: React.FC<ModernAudioCardOptions> = (props) => {
                   styles.controlButtonSpacer,
                   {
                     backgroundColor: pressed
-                      ? 'rgba(15, 23, 42, 0.82)'
+                      ? paint('rgba(15, 23, 42, 0.82)')
                       : darkMode
-                      ? 'rgba(15, 23, 42, 0.72)'
+                      ? paint('rgba(15, 23, 42, 0.72)')
                       : 'rgba(255, 255, 255, 0.90)',
                     borderColor: darkMode ? 'rgba(255, 255, 255, 0.12)' : colors.border,
                     opacity: participant?.videoOn || participant?.videoID ? 1 : 0.7,

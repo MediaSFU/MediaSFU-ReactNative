@@ -64,8 +64,8 @@ export const ModernScreenboardModal: React.FC<ModernScreenboardModalProps> = ({
 					</View>
 					<Text style={[styles.title, { color: colors.text }]}>Screenboard</Text>
 					<Text style={[styles.body, { color: colors.textMuted }]}>Screenboard is currently unsupported because native screen sharing is unavailable.</Text>
-					<Pressable onPress={onScreenboardClose} style={[styles.button, { backgroundColor: colors.accent }]}>
-						<Text style={[styles.buttonText, { color: colors.invertedText }]}>Close</Text>
+					<Pressable onPress={onScreenboardClose} style={[styles.button, { backgroundColor: colors.accentFill }]}>
+						<Text style={[styles.buttonText, { color: colors.onAccent }]}>Close</Text>
 					</Pressable>
 				</Pressable>
 			</Pressable>
