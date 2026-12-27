@@ -1,4 +1,4 @@
-import { getRoomReadiness, hintOnce, reportPreJoinError, type OnPreJoinErrorType } from 'mediasfu-shared';
+import { translatedVoiceOf, getRoomReadiness, hintOnce, reportPreJoinError, type OnPreJoinErrorType } from 'mediasfu-shared';
 import React, { useEffect, useState, useRef } from 'react';
 import { BackHandler, Text, View, Pressable, Platform, Dimensions, StatusBar, StyleSheet } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
@@ -7716,6 +7716,8 @@ const MediasfuGeneric: React.FC<MediasfuGenericOptions> = ({
               originalProducerId: string,
               speakerId: string,
             ) => {
+              // Until its translated voice is here, the original keeps playing.
+              if (!translatedVoiceOf(originalProducerId, getAllParams())) return;
               await pauseOriginalProducer({
                 originalProducerId,
                 speakerId,
@@ -7778,6 +7780,15 @@ const MediasfuGeneric: React.FC<MediasfuGenericOptions> = ({
             const originalProducerId = state?.originalProducerId;
 
             if (!originalProducerId) return;
+
+            for (const language of Object.keys(translationProducerMap.current[originalProducerId] || {})) {
+              await stopConsumingTranslation({
+                speakerId: data.speakerId,
+                language,
+                translationProducerMap: { [originalProducerId]: translationProducerMap.current[originalProducerId] },
+                parameters: translationSwitchParams,
+              });
+            }
 
             await resumeOriginalProducer({
               originalProducerId,

@@ -1,3 +1,4 @@
+import { translatedVoiceOf } from 'mediasfu-shared';
 import React, { useEffect, useRef, useState } from 'react';
 import { View, StyleSheet, Platform } from 'react-native';
 import {
@@ -14,34 +15,27 @@ import {
 } from '../../../@types/types';
 import { Consumer } from 'mediasoup-client/lib/types';
 
-interface SpeakerTranslationState {
-  enabled?: boolean;
-  originalProducerId?: string;
-}
-
 const getParticipantForProducer = (
   participants: Participant[],
   remoteProducerId: string,
 ) => participants.find((participant) => participant.audioID === remoteProducerId);
 
+// The original is held back only while this listener hears a translated voice in its place. A speaker whose translation is
+// on is not enough: with captions only there is no voice, and one that is paused or gone replaces nothing.
 const isTranslationSuppressingOriginal = (
   updatedParams: MiniAudioPlayerParameters,
   remoteProducerId: string,
-  participant?: Participant,
 ) => {
-  if (!participant?.name) {
-    return false;
-  }
-
-  const speakerTranslationStates = updatedParams.speakerTranslationStates as
-    | Map<string, SpeakerTranslationState>
-    | undefined;
-  const speakerState = speakerTranslationStates?.get(participant.name);
-
-  return Boolean(
-    speakerState?.enabled
-    && speakerState.originalProducerId === remoteProducerId,
-  );
+  const transports = (updatedParams.consumerTransports ?? []) as {
+    producerId?: string;
+    consumer?: { paused?: boolean; closed?: boolean };
+  }[];
+  return translatedVoiceOf(
+    remoteProducerId,
+    updatedParams,
+    (voiceId) => transports.some(({ producerId, consumer }) => producerId === voiceId
+      && consumer && !consumer.paused && !consumer.closed),
+  ) !== undefined;
 };
 
 export interface MiniAudioPlayerParameters extends ReUpdateInterParameters {
@@ -175,7 +169,6 @@ const MiniAudioPlayer: React.FC<MiniAudioPlayerOptions> = ({
         const translationSuppressingOriginal = isTranslationSuppressingOriginal(
           updatedParams,
           remoteProducerId,
-          participant,
         );
 
         let audioActiveInRoom = true;

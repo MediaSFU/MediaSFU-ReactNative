@@ -91,7 +91,7 @@
     "socket.io-client": "^4.8.0"
   },
   "dependencies": {
-    "mediasfu-shared": "^1.9.0"
+    "mediasfu-shared": "^1.9.1"
   },
   "devDependencies": {
     "@babel/core": "^7.25.2",
