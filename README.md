@@ -100,10 +100,13 @@ Keep the versions as written. React Native can't read `mediasoup-client` 3.28 an
 
 ```xml
 <uses-permission android:name="android.permission.INTERNET" />
+<uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
 <uses-permission android:name="android.permission.CAMERA" />
 <uses-permission android:name="android.permission.RECORD_AUDIO" />
 <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS" />
 ```
+
+`ACCESS_NETWORK_STATE` has no question for the person, but leave it in: without it, the app can close when the first connection starts.
 
 and at the end of `android/app/build.gradle`, for the icons:
 
