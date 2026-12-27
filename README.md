@@ -10,17 +10,78 @@ video calls, webinars, interactive live streaming, screen sharing, recording,
 whiteboards, chat, translation-aware rooms, AI-assisted experiences, prebuilt
 UI, targeted customization, and fully headless custom UI.
 
-<p align="center">
-  <a href="https://mediasfu.com/storybook/?path=/story/mediasfu-components-modern-mediasfu-generic--default">
-    <img src="https://mediasfu.com/images/demos/showcase_all.webp" width="960" alt="MediaSFU product showcase: calls, classrooms, broadcasts, live commerce, and AI experiences" />
-  </a>
-</p>
+## What people get in your app
+
+One room for people who otherwise couldn't talk to each other. Turn on what you need:
+
+- **[Sign language](https://mediasfu.com/sign-language).** A 3D avatar signs what people say, in American or British Sign Language. Signing in ASL becomes captions and a voice (beta).
+- **[Live translation](https://mediasfu.com/live-translation-api).** Everyone speaks their own language and hears the others in theirs, with live captions, in 50+ languages.
+- **[AI agents by web and phone](https://mediasfu.com/ai-agents).** They hold a real conversation. You read along live, and a person can take over mid-call.
+- **[Widgets](https://mediasfu.com/widgets/).** Calls and AI agents to embed in your website.
+
+**Already meeting in Zoom, Teams or Google Meet?** [Meeting Assist](https://mediasfu.com/meeting-assist) adds live translation, captions and AI notes to the call you are in, with the Chrome extension or the MediaSFU app on Windows, Mac, Linux, iPhone and Android. Nobody else in the call installs anything. It's a separate MediaSFU product.
+
+**New here?** [React Native guide](https://mediasfu.com/docs/sdks/react-native/) · [All SDKs](https://mediasfu.com/docs/sdks/) · [Recipes to copy](https://mediasfu.com/docs/usage/copy-paste-recipes/)
 
 <p align="center"><a href="https://mediasfu.com/storybook/?path=/story/mediasfu-components-modern-mediasfu-generic--default">Open the live ModernMediasfuGeneric preview →</a></p>
 
 ```bash
 npm install mediasfu-reactnative
 ```
+
+## Sign language in every conversation
+
+<a href="https://mediasfu.com/sign-language"><img align="right" width="220" src="https://mediasfu.com/images/usecases/sign-assist-signer-560.webp" alt="A woman signs hello to her camera"></a>
+
+Deaf and hearing people meet in the same room, each in their own language.
+
+- **Speech becomes signing.** A 3D avatar signs what people say, in American (ASL) or British Sign Language (BSL).
+- **Signing becomes captions and a voice (beta).** Someone signs ASL to an ordinary camera, one sign at a time for now. Everyone reads it, and can hear it, in English or over 90 other languages.
+- **One field on your server.** Your app doesn't change: the room it already shows has the avatar and the captions.
+
+```ts
+// On your server, with your account's API key: npm install mediasfu-shared
+import {
+  createRoomOnMediaSFU,
+  getSignAssistOnMediaSFU,
+  stopSignAssistOnMediaSFU,
+} from 'mediasfu-shared/methods';
+
+const account = {
+  apiUserName: process.env.MEDIASFU_API_USERNAME!,
+  apiKey: process.env.MEDIASFU_API_KEY!,
+};
+
+const created = await createRoomOnMediaSFU({
+  payload: {
+    action: 'create', userName: 'dana', duration: 60, capacity: 10, eventType: 'conference',
+    signAssist: {
+      signers: ['dana'],
+      avatar: true,
+      voice: true, // also speak what is signed
+      outputLanguage: 'es', // captions and voice from signing; English when left out
+    },
+  },
+  ...account,
+});
+
+if (!created.success || !created.data || !('roomName' in created.data)) {
+  throw new Error(JSON.stringify(created.data)); // for example SIGN_ASSIST_NOT_ENABLED
+}
+const { roomName } = created.data;
+
+// While the room runs: state, minutes and charge so far. Or stop it early.
+await getSignAssistOnMediaSFU({ roomName, ...account });
+await stopSignAssistOnMediaSFU({ roomName, ...account });
+```
+
+`signers` are the user names whose signing is read. For BSL, use `signLanguage: 'bfi'` with `signers: []`: the avatar signs
+what is said.
+
+In meetings from $0.06 a minute for the avatar alone. This example, with one person signing, the avatar and the voice, is
+$0.25 a minute. On any paid plan, and we turn it on for your account when you ask. [All prices](https://mediasfu.com/docs/usage/sign-assist-pricing/)
+
+**[See it](https://mediasfu.com/sign-language)** · **[API](https://mediasfu.com/sign-language-api)** · **[Guide](https://mediasfu.com/docs/usage/sign-assist/)** · **[Request access](https://mediasfu.com/support)**
 
 ## Choose your integration level
 
