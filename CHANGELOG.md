@@ -26,10 +26,11 @@
 - **A call survives a longer gap in the network.** When the media connection is lost, the SDK now keeps trying to bring it back for up to ten minutes, instead of about 30 seconds. After about a minute the person sees "Connection lost. Others may not hear or see you. Reconnecting...", and "You are connected again." when it is back. Nobody has to join again.
 - **A recording can be paused while the camera or microphone is off.** Resuming still asks for it.
 - **A microphone, camera or screen turned on before the room is ready is no longer lost.** It is sent as soon as you are in, and shows as on only then. When it cannot be sent, you are told.
-- **When separate groups end, everybody hears everybody again.** Before, the pictures of the other groups came back but not their voices, so people went on hearing only their old group.
-- **While groups run, you hear a translated speaker of your group.** Before, that speaker went silent when the groups started or changed.
-- **With captions only, a translated speaker is heard in their own voice,** and when a speaker turns translation off, their translated voice ends and their own voice comes back.
-- **The host is heard in the main room again** when groups are started a second time after the host had visited one.
+- **When separate groups end, everybody hears everybody again.**
+- **While groups run, you go on hearing a translated speaker of your group.**
+- **With captions only, a translated speaker is heard in their own voice.**
+- **Translated audio now ends with translation,** and the speaker's own voice is heard again.
+- **The host is heard in the main room** when groups are started a second time after the host had visited one.
 
 ## 2.11.0 — 2026-12-11
 
