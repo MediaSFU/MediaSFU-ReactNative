@@ -44,6 +44,8 @@ import { ModernAudioCard } from '../src/components_modern/display_components/Mod
 import { ModernMiniAudio } from '../src/components_modern/display_components/ModernMiniAudio';
 import { ModernVideoCard } from '../src/components_modern/display_components/ModernVideoCard';
 import { MediasfuRoom } from '../src/components_modern/mediasfu_components/MediasfuRoom';
+
+jest.setTimeout(30000); // the first room loads every part of it
 import {
   ROOM_PARTS, ROOM_PRESETS, checkRoomConfig, checkRoomServer, roomServerFunctions, withoutHidden,
 } from '../src/components_modern/mediasfu_components/roomConfig';

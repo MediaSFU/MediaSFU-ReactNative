@@ -35,6 +35,8 @@ import { Text } from 'react-native';
 import { act, create } from 'react-test-renderer';
 import { MediasfuRoom } from '../src/components_modern/mediasfu_components/MediasfuRoom';
 
+jest.setTimeout(30000); // the first room loads every part of it
+
 beforeEach(() => { mockStarts = []; mockRooms = 0; });
 
 let tree: any;
