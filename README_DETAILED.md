@@ -991,6 +991,7 @@ const App = () => {
           action: 'create',
           userName: 'Your Name',
           capacity: 50,
+          supportSIP: false,
           duration: 30,
           eventType: 'conference'
         }}
@@ -1053,6 +1054,8 @@ const styles = {
 
 export default App;
 ```
+
+A room that people can also join by phone has at most 5 places. That is why examples for more people send `supportSIP: false`.
 
 **When to use:**
 
@@ -1645,6 +1648,7 @@ function App() {
         action: 'create',
         userName: meetingConfig.userName,
         capacity: 50,
+        supportSIP: false,
         duration: 30,
         eventType: 'conference',
       }}
@@ -2193,6 +2197,7 @@ export type PreJoinPageType = (options: PreJoinPageOptions) => JSX.Element;
  *      noUIPreJoinOptions={{
  *      action: 'create',
  *      capacity: 10,
+ *      supportSIP: false,
  *      duration: 15,
  *      eventType: 'broadcast',
  *      userName: 'Prince',
@@ -2735,6 +2740,7 @@ const App = () => {
   const noUIPreJoinOptions: CreateMediaSFURoomOptions | JoinMediaSFURoomOptions = {
     action: 'create',
     capacity: 10,
+    supportSIP: false,
     duration: 15,
     eventType: 'broadcast',
     userName: 'Prince',
@@ -2966,6 +2972,7 @@ const App = () => {
   const noUIPreJoinOptions: CreateMediaSFURoomOptions | JoinMediaSFURoomOptions = {
     action: 'create',
     capacity: 10,
+    supportSIP: false,
     duration: 15,
     eventType: 'broadcast',
     userName: 'Prince',
@@ -3788,6 +3795,7 @@ const App = () => {
   const noUIPreJoinOptions = {
     action: 'create',
     capacity: 10,
+    supportSIP: false,
     duration: 15,
     eventType: 'broadcast',
     userName: 'YourName',

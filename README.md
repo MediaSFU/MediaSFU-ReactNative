@@ -50,7 +50,7 @@ const account = {
 
 const created = await createRoomOnMediaSFU({
   payload: {
-    action: 'create', userName: 'dana', duration: 60, capacity: 10, eventType: 'conference',
+    action: 'create', userName: 'dana', duration: 60, capacity: 10, supportSIP: false, eventType: 'conference',
     signAssist: {
       signers: ['dana'],
       avatar: true,
@@ -70,6 +70,8 @@ const { roomName } = created.data;
 await getSignAssistOnMediaSFU({ roomName, ...account });
 await stopSignAssistOnMediaSFU({ roomName, ...account });
 ```
+
+A room that people can also join by phone has at most 5 places. That is why examples for more people send `supportSIP: false`.
 
 `signers` are the user names whose signing is read. For BSL, use `signLanguage: 'bfi'` with `signers: []`: the avatar signs
 what is said.
@@ -318,7 +320,7 @@ export function Call({ roomName, userName, onDone }) {
 ```
 
 To create the room instead, pass
-`{ action: 'create', userName, duration: 60, capacity: 10, eventType: 'conference' }`. A `userName` has 2 to 10 letters or
+`{ action: 'create', userName, duration: 60, capacity: 10, supportSIP: false, eventType: 'conference' }`. A `userName` has 2 to 10 letters or
 digits and starts with a letter.
 
 **MediaSFU Open is your own running media server.** You deploy and operate the
@@ -508,6 +510,7 @@ const created = await createRoomOnMediaSFU({
     userName: 'host01',
     duration: 60,
     capacity: 10,
+    supportSIP: false,
     signAssist: { signers: ['host01'], avatar: true, required: false }, // or simply: signAssist: true
   },
   apiUserName,
@@ -571,6 +574,7 @@ const created = await createRoomOnMediaSFU({
     userName: 'host01',
     duration: 60,
     capacity: 10,
+    supportSIP: false,
     signAssist: { signers: ['host01'], avatar: true },
     extra: { someNewField: true }, // sent as is beside the typed fields
   },
@@ -633,7 +637,7 @@ export function HeadlessRoom() {
         localLink="https://media.example.test"
         connectMediaSFU={true}
         returnUI={false}
-        noUIPreJoinOptions={{ action: 'create', userName: 'host', duration: 60, capacity: 10, eventType: 'conference' }}
+        noUIPreJoinOptions={{ action: 'create', userName: 'host', duration: 60, capacity: 10, supportSIP: false, eventType: 'conference' }}
         onPreJoinError={(error) => setNotice(error.message)}
         sourceParameters={room.sourceParameters}
         updateSourceParameters={room.updateSourceParameters}
