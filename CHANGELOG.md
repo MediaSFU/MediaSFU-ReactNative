@@ -28,6 +28,7 @@
 - **A microphone, camera or screen turned on before the room is ready is no longer lost.** It is sent as soon as you are in, and shows as on only then. When it cannot be sent, you are told.
 - **When separate groups end, everybody hears everybody again.**
 - **Whoever is muted when groups begin or end is heard as soon as they unmute.**
+- **Whoever changes their microphone stays audible** when they mute and unmute afterwards.
 - **While groups run, you go on hearing a translated speaker of your group.**
 - **With captions only, a translated speaker is heard in their own voice.**
 - **Translated audio now ends with translation,** and the speaker's own voice is heard again.

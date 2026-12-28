@@ -357,8 +357,10 @@ const MiniAudioPlayer: React.FC<MiniAudioPlayerOptions> = ({
 
           updateActiveSounds(activeSounds);
         } else {
+          // Nobody carries this id: they are muted, or the server names an older microphone of theirs. That is no reason to
+          // silence a sound that arrives; only a translated voice in its place is.
           setShowWaveModal(false);
-          setIsMuted(true);
+          setIsMuted(translationSuppressingOriginal);
         }
       }, 2000);
 
