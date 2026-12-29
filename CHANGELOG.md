@@ -22,7 +22,7 @@
 - **React Native 0.87, 0.88 and 0.89.** 0.82 to 0.86 stay as they were.
 - **An install that starts.** npm now takes a version of `mediasoup-client` that React Native can read. Before, a new app stopped at "Export namespace should be first transformed". If your `package.json` asks for 3.28 or newer, change it to `~3.27.2`.
 - **A shorter install.** A phone app no longer has to install `react-dom` or any web package.
-- Requires `mediasfu-shared` 1.9.0.
+- Requires `mediasfu-shared` 1.9.1.
 - **A call survives a longer gap in the network.** When the media connection is lost, the SDK now keeps trying to bring it back for up to ten minutes, instead of about 30 seconds. After about a minute the person sees "Connection lost. Others may not hear or see you. Reconnecting...", and "You are connected again." when it is back. Nobody has to join again.
 - **A recording can be paused while the camera or microphone is off.** Resuming still asks for it.
 - **A microphone, camera or screen turned on before the room is ready is no longer lost.** It is sent as soon as you are in, and shows as on only then. When it cannot be sent, you are told.
@@ -31,7 +31,7 @@
 - **Whoever changes their microphone stays audible** when they mute and unmute afterwards.
 - **While groups run, you go on hearing a translated speaker of your group.**
 - **With captions only, a translated speaker is heard in their own voice.**
-- **Translated audio now ends with translation,** and the speaker's own voice is heard again.
+- **When a speaker turns translation off, their translated voice ends** and their own voice is heard again.
 - **The host is heard in the main room** when groups are started a second time after the host had visited one.
 
 ## 2.11.0 — 2026-12-11
