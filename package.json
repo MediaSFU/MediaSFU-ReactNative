@@ -1,6 +1,6 @@
 {
   "name": "mediasfu-reactnative",
-  "version": "2.12.0",
+  "version": "2.12.1",
   "private": false,
   "main": "dist/main.js",
   "module": "dist/main.js",
@@ -91,7 +91,7 @@
     "socket.io-client": "^4.8.0"
   },
   "dependencies": {
-    "mediasfu-shared": "^1.9.1"
+    "mediasfu-shared": "^1.9.2"
   },
   "devDependencies": {
     "@babel/core": "^7.25.2",

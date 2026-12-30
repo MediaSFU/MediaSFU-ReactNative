@@ -122,3 +122,7 @@ export const startShareScreen = async (options: StartShareScreenOptions): Promis
     parameters: { ...parameters, displayAudioCapable, screenAudioPrompt },
   });
 };
+
+/** In a browser this hands everything on to the shared start, which asks the room before anything is sent. */
+startShareScreen.asksLater = ({ screenCapture }: Pick<StartShareScreenParameters, 'screenCapture'>): boolean =>
+  Platform.OS === 'web' && !resolveScreenCapture(screenCapture) && !getNativeScreenCapture();

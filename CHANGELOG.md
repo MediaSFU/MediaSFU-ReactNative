@@ -1,5 +1,12 @@
 # Changelog
 
+## 2.12.1 — 2026-12-30
+
+No change is needed in your app.
+
+- **Screen sharing on tablets, too, for the web version of your app.** Safari opens its picker only directly in a tap, so there the picker comes first; the screen is sent once the room allows it.
+- **Clear words when it can't start:** the message says whether the browser can't share the screen, or asks for one more tap.
+
 ## 2.12.0 — 2026-12-23
 
 - **A room in one line.** `<MediasfuRoom room="p12345678" name="ava" server="https://your-app.com/api/mediasfu" />` joins at once, shows what is happening before and after the call, and keeps your key on your server. Leave out `room` to create one, leave out `name` for the form. `preset` picks a call, meeting, webinar, broadcast or audio room.
